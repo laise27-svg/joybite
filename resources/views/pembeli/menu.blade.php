@@ -4,26 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JoyBite - Menu</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
     <style>
         :root {
             --yellow-primary: #F4C430;
             --yellow-hover: #E0AE19;
-            --yellow-amber-text: #A87800;
+            --yellow-amber-text: #7A5A00;
             --yellow-banner-bg: #FFF2B2;
             --yellow-soft-tint: #FFFBEB;
-            --canvas-bg: #FFFDF5;
+            --canvas-bg: #FFF5CE;
             --surface-white: #FFFFFF;
             --card-lemon: #FFF8D6;
             --card-apricot: #FFF1D6;
             --card-vanilla: #FEF9E7;
             --card-blush: #FDEEF4;
             --text-main: #231F20;
-            --text-muted: #8A8478;
-            --border-subtle: #F2ECE1;
-            --shadow-soft: 0 4px 20px rgba(180, 140, 20, 0.06);
+            --text-muted: #6E675C;
+            --border-subtle: #E8D9B0;
+            --shadow-soft: 0 6px 22px rgba(140, 105, 20, 0.10);
             --shadow-yellow: 0 6px 16px rgba(244, 196, 48, 0.32);
         }
 
@@ -35,7 +35,7 @@
             margin: 0;
             color: var(--text-main);
             background: var(--canvas-bg);
-            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+            font-family: var(--joy-font-body, 'Familjen Grotesk', 'Segoe UI', sans-serif);
             -webkit-font-smoothing: antialiased;
         }
 
@@ -93,7 +93,7 @@
 
         .sidebar-caption {
             margin: 0 12px 12px;
-            color: #B0A99B;
+            color: var(--text-muted);
             font-size: 10px;
             font-weight: 700;
             letter-spacing: 1.4px;
@@ -290,7 +290,7 @@
         }
 
         .search-bar input::placeholder {
-            color: #AAA397;
+            color: var(--text-muted);
         }
 
         .cart-link {
@@ -657,7 +657,7 @@
         }
 
         .rating-badge .material-symbols-outlined {
-            color: #C89200;
+            color: #8E6A00;
             font-size: 13px;
             font-variation-settings: 'FILL' 1;
         }
@@ -933,7 +933,7 @@
 
         .cart-empty .material-symbols-outlined {
             margin-bottom: 7px;
-            color: #D7BD68;
+            color: var(--yellow-amber-text);
             font-size: 26px;
         }
 
@@ -1299,7 +1299,7 @@
         }
     </style>
 </head>
-<body>
+<body class="page-menu">
 
 <div class="dashboard-shell">
     <aside class="left-sidebar">
@@ -1321,6 +1321,10 @@
             <a href="{{ url('/pembeli/ulasan.html') }}" class="sidebar-link">
                 <span class="material-symbols-outlined">rate_review</span>
                 Ulasan
+            </a>
+            <a href="{{ url('/pembeli/pesanan.php') }}" class="sidebar-link">
+                <span class="material-symbols-outlined">package_2</span>
+                Pesanan Saya
             </a>
             <a href="{{ url('/pembeli/Keranjang.php') }}" class="sidebar-link">
                 <span class="material-symbols-outlined">receipt_long</span>
@@ -1395,19 +1399,19 @@
                 </div>
             </div>
             <div class="category-list">
-                <button type="button" class="category-card category-all active" onclick="filterCategory('all', this)" aria-pressed="true">
+                <button type="button" class="category-card category-all active" data-category="all" onclick="filterCategory('all', this)" aria-pressed="true">
                     <span>Semua Menu</span>
                 </button>
-                <button type="button" class="category-card category-cake" onclick="filterCategory('Kue', this)" aria-pressed="false">
+                <button type="button" class="category-card category-cake" data-category="Kue" onclick="filterCategory('Kue', this)" aria-pressed="false">
                     <span>Kue</span>
                 </button>
-                <button type="button" class="category-card category-donut" onclick="filterCategory('Donat', this)" aria-pressed="false">
+                <button type="button" class="category-card category-donut" data-category="Donat" onclick="filterCategory('Donat', this)" aria-pressed="false">
                     <span>Donat</span>
                 </button>
-                <button type="button" class="category-card category-bread" onclick="filterCategory('Roti', this)" aria-pressed="false">
+                <button type="button" class="category-card category-bread" data-category="Roti" onclick="filterCategory('Roti', this)" aria-pressed="false">
                     <span>Roti</span>
                 </button>
-                <button type="button" class="category-card category-pastry" onclick="filterCategory('Pastry', this)" aria-pressed="false">
+                <button type="button" class="category-card category-pastry" data-category="Pastry" onclick="filterCategory('Pastry', this)" aria-pressed="false">
                     <span>Pastry</span>
                 </button>
             </div>
@@ -1492,10 +1496,14 @@
     const MENU_API = "{{ url('/pembeli/produk_api.php?api_key=joybite123') }}";
     const CART_API = "{{ url('/pembeli/cart_api.php?api_key=joybite123') }}";
     const PRODUCT_IMAGE_FALLBACK = "{{ asset('images/strawberrycheesecake.jpg') }}";
+    const PREVIEW_SELLER_ID = {{ $previewSellerId ?? 'null' }};
+    const PREVIEW_SELLER_NAME = @json($previewSeller?->nama_toko);
+    const IS_PREVIEW = PREVIEW_SELLER_ID !== null;
+    const idPembeli = parseInt(localStorage.getItem('id_pembeli') || '0', 10);
 
-    let allProducts = [];
     let currentCategory = 'all';
     let currentMaxPrice = 150000;
+    let currentKeyword = '';
 
     const username = localStorage.getItem('username') || 'Pembeli';
     document.getElementById('welcome-name').textContent = username;
@@ -1503,19 +1511,49 @@
     document.getElementById('member-name').textContent = username;
     document.getElementById('profile-avatar').textContent = Array.from(username)[0] || 'P';
 
+    if (IS_PREVIEW) {
+        document.getElementById('hero-title').textContent = `Etalase ${PREVIEW_SELLER_NAME || 'Toko'}`;
+        document.querySelector('.hero-banner p').textContent = 'Pratinjau tampilan toko dari sudut pandang pembeli.';
+        document.querySelector('.sidebar-promo h2').textContent = 'Toko kamu';
+        document.querySelector('.sidebar-promo a').href = "{{ url('/penjual/index.html') }}";
+        document.querySelector('.sidebar-promo a').textContent = 'Kembali ke dashboard';
+        document.querySelectorAll('.checkout-btn, .coupon-link').forEach(element => element.style.display = 'none');
+    }
+
+    function buildMenuQuery() {
+        const params = new URLSearchParams({
+            kategori: currentCategory,
+            max_harga: String(currentMaxPrice)
+        });
+
+        if (currentKeyword) {
+            params.set('keyword', currentKeyword);
+        }
+
+        if (IS_PREVIEW) {
+            params.set('id_penjual', String(PREVIEW_SELLER_ID));
+        }
+
+        return `${MENU_API}&${params.toString()}`;
+    }
+
     async function fetchMenu() {
         try {
-            const response = await fetch(MENU_API);
-            allProducts = await response.json();
-            applyFilters();
+            const response = await fetch(buildMenuQuery());
+            const products = await response.json();
+            renderMenu(products);
         } catch (err) {
             console.error("Gagal load menu:", err);
         }
     }
 
     async function updateCartBadge() {
+        if (IS_PREVIEW || !idPembeli) {
+            return;
+        }
+
         try {
-            const res = await fetch(CART_API);
+            const res = await fetch(`${CART_API}&id_pembeli=${idPembeli}`);
             const items = await res.json();
             const total = items.reduce((sum, item) => sum + parseInt(item.jumlah || 0), 0);
             const badge = document.getElementById('header-cart-badge');
@@ -1536,14 +1574,16 @@
         });
         element.classList.add('active');
         element.setAttribute('aria-pressed', 'true');
-        applyFilters();
+        fetchMenu();
     }
 
     function showAllMenu() {
-        const allCategory = document.querySelector('.category-card[onclick*="all"]');
+        const allCategory = document.querySelector('.category-card[data-category="all"]');
         const priceSlider = document.getElementById('priceSlider');
         priceSlider.value = priceSlider.max;
         currentMaxPrice = parseInt(priceSlider.max);
+        currentKeyword = '';
+        document.getElementById('searchInput').value = '';
         document.getElementById('priceLabel').textContent = `Rp ${currentMaxPrice.toLocaleString('id-ID')}`;
         filterCategory('all', allCategory);
     }
@@ -1551,17 +1591,7 @@
     function updatePriceFilter(val) {
         currentMaxPrice = parseInt(val);
         document.getElementById('priceLabel').textContent = `Rp ${currentMaxPrice.toLocaleString('id-ID')}`;
-        applyFilters();
-    }
-
-    function applyFilters() {
-        const filtered = allProducts.filter(item => {
-            const itemCat = (item.kategori || '').toLowerCase();
-            const matchCat = currentCategory === 'all' || itemCat === currentCategory.toLowerCase() || (currentCategory === 'Kue' && itemCat === 'dessert');
-            const matchPrice = parseInt(item.harga) <= currentMaxPrice;
-            return matchCat && matchPrice;
-        });
-        renderMenu(filtered);
+        fetchMenu();
     }
 
     function renderMenu(items) {
@@ -1582,9 +1612,17 @@
         const cardTints = ['card-lemon', 'card-apricot', 'card-vanilla', 'card-blush'];
         container.innerHTML = items.map((item, index) => {
             const imgSrc = item.gambar ? `{{ asset('images') }}/${encodeURIComponent(item.gambar)}` : PRODUCT_IMAGE_FALLBACK;
-            const category = item.kategori || 'Dessert';
+            const category = item.kategori || 'Kue';
             const rating = Number(item.rating || 0).toFixed(1);
             const price = Number(item.harga || 0);
+            const stock = Number(item.stok || 0);
+            const seller = item.penjual?.nama_toko || 'JoyBite';
+            const addButton = IS_PREVIEW || stock < 1
+                ? `<span class="price" style="font-size:10px;color:var(--text-muted);">${IS_PREVIEW ? 'Pratinjau' : 'Stok habis'}</span>`
+                : `<button type="button" class="add-btn" data-product-id="${item.id_produk}" title="Tambah ke Keranjang" aria-label="Tambah ${escapeHtml(item.nama_produk)} ke keranjang">
+                        <span class="material-symbols-outlined">add</span>
+                    </button>`;
+
             return `
             <article class="product-card ${cardTints[index % cardTints.length]}">
                 <div class="product-card-top">
@@ -1599,18 +1637,17 @@
                 </div>
                 <h3>${escapeHtml(item.nama_produk)}</h3>
                 <p class="product-description">${escapeHtml(item.deskripsi || 'Dessert pilihan JoyBite.')}</p>
+                <p class="product-description" style="min-height:0;margin-bottom:8px;color:var(--yellow-amber-text);">${escapeHtml(seller)} • stok ${stock}</p>
                 <div class="card-footer">
                     <span class="price">Rp ${price.toLocaleString('id-ID')}</span>
-                    <button type="button" class="add-btn" data-product-name="${escapeHtml(item.nama_produk)}" data-product-price="${price}" title="Tambah ke Keranjang" aria-label="Tambah ${escapeHtml(item.nama_produk)} ke keranjang">
-                        <span class="material-symbols-outlined">add</span>
-                    </button>
+                    ${addButton}
                 </div>
             </article>
         `}).join('');
 
         container.querySelectorAll('.add-btn').forEach(button => {
             button.addEventListener('click', () => {
-                addToCart(button.dataset.productName, Number(button.dataset.productPrice));
+                addToCart(Number(button.dataset.productId));
             });
         });
     }
@@ -1647,8 +1684,8 @@
                 <article class="order-item">
                     <img src="${escapeHtml(image)}" alt="" loading="lazy">
                     <div class="order-item-info">
-                        <strong>${escapeHtml(item.nama_dessert)}</strong>
-                        <span>Rp ${price.toLocaleString('id-ID')}</span>
+                        <strong>${escapeHtml(item.nama_produk)}</strong>
+                        <span>Rp ${price.toLocaleString('id-ID')} • ${escapeHtml(item.nama_toko || '')}</span>
                     </div>
                     <span class="order-item-quantity">x${Number(item.jumlah) || 0}</span>
                 </article>`;
@@ -1662,20 +1699,23 @@
         setTimeout(() => toast.classList.remove('show'), 2500);
     }
 
-    async function addToCart(nama, harga) {
-        const payload = {
-            nama_dessert: nama,
-            harga: harga,
-            jumlah: 1
-        };
+    async function addToCart(idProduk) {
+        if (!idPembeli) {
+            alert("Sesi pembeli tidak ditemukan. Silakan login ulang.");
+            return;
+        }
 
         try {
             const response = await fetch(CART_API, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ id_pembeli: idPembeli, id_produk: idProduk, jumlah: 1 })
             });
             const result = await response.json();
+            if (!response.ok) {
+                alert(result.message || "Gagal menambahkan ke keranjang");
+                return;
+            }
             showToast(result.message || "Berhasil ditambahkan ke keranjang");
             await updateCartBadge();
         } catch (err) {
@@ -1685,18 +1725,8 @@
 
     async function searchMenu(e) {
         if (e.key === 'Enter') {
-            const keyword = document.getElementById('searchInput').value;
-            try {
-                const response = await fetch(MENU_API, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ keyword: keyword })
-                });
-                allProducts = await response.json();
-                applyFilters();
-            } catch (err) {
-                console.error("Gagal mencari menu:", err);
-            }
+            currentKeyword = document.getElementById('searchInput').value.trim();
+            fetchMenu();
         }
     }
 

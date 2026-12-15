@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pembeli;
 
 use App\Http\Controllers\Controller;
+use App\Models\Produk;
 use App\Models\UlasanProduk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,11 @@ class ReviewController extends Controller
      */
     public function index(): View
     {
-        return view('pembeli.ulasan');
+        $products = Produk::where('status_validasi', 'disetujui')
+            ->orderBy('nama_produk')
+            ->get(['id_produk', 'nama_produk']);
+
+        return view('pembeli.ulasan', compact('products'));
     }
 
     /**
@@ -25,11 +30,20 @@ class ReviewController extends Controller
     {
         $idProduk = $request->query('id_produk');
 
-        if (!empty($idProduk)) {
-            $reviews = UlasanProduk::where('id_produk', $idProduk)->orderBy('id', 'desc')->get();
-        } else {
-            $reviews = UlasanProduk::orderBy('id', 'desc')->get();
-        }
+        $reviews = UlasanProduk::with(['produk', 'pembeli.user'])
+            ->when($idProduk, fn ($query) => $query->where('id_produk', $idProduk))
+            ->orderByDesc('id_ulasan')
+            ->get()
+            ->map(fn (UlasanProduk $ulasan): array => [
+                'id_ulasan' => $ulasan->id_ulasan,
+                'id_produk' => $ulasan->id_produk,
+                'nama_produk' => $ulasan->produk?->nama_produk,
+                'id_pembeli' => $ulasan->id_pembeli,
+                'nama_pembeli' => $ulasan->pembeli?->user?->nama ?? 'Pembeli',
+                'rating' => $ulasan->rating,
+                'komentar' => $ulasan->komentar,
+            ])
+            ->values();
 
         return response()->json([
             'status' => 'success',
@@ -38,97 +52,100 @@ class ReviewController extends Controller
     }
 
     /**
-     * API: Add review.
+     * API: Add review. The seller rating is recalculated by the model event.
      */
     public function apiStore(Request $request): JsonResponse
     {
-        $nama = $request->input('nama_pembeli');
-        $idProduk = $request->input('id_produk');
-        $komentar = $request->input('komentar');
-        $rating = $request->input('rating', 5);
+        $validated = $request->validate([
+            'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
+            'id_produk' => ['required', 'integer', 'exists:produk,id_produk'],
+            'komentar' => ['required', 'string', 'max:2000'],
+            'rating' => ['required', 'integer', 'between:1,5'],
+        ]);
 
-        if (!empty($nama) && !empty($idProduk) && !empty($komentar)) {
-            UlasanProduk::create([
-                'nama_pembeli' => $nama,
-                'id_produk' => $idProduk,
-                'komentar' => $komentar,
-                'rating' => $rating,
-            ]);
+        $sudahMengulas = UlasanProduk::where('id_produk', $validated['id_produk'])
+            ->where('id_pembeli', $validated['id_pembeli'])
+            ->exists();
 
+        if ($sudahMengulas) {
             return response()->json([
-                'status' => 'success',
-                'message' => 'Ulasan berhasil dikirim',
-            ]);
+                'status' => 'error',
+                'message' => 'Anda sudah mengulas produk ini. Silakan edit ulasan yang sudah ada.',
+            ], 422);
         }
 
+        $ulasan = UlasanProduk::create($validated);
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'Data tidak lengkap',
+            'status' => 'success',
+            'message' => 'Ulasan berhasil dikirim',
+            'data' => $ulasan,
         ]);
     }
 
     /**
-     * API: Update review.
+     * API: Update review owned by the buyer.
      */
     public function apiUpdate(Request $request): JsonResponse
     {
-        $id = $request->input('id');
-        $komentar = $request->input('komentar');
-        $rating = $request->input('rating');
+        $validated = $request->validate([
+            'id_ulasan' => ['required', 'integer', 'exists:ulasan_produk,id_ulasan'],
+            'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
+            'komentar' => ['required', 'string', 'max:2000'],
+            'rating' => ['required', 'integer', 'between:1,5'],
+        ]);
 
-        if (!empty($id) && !empty($komentar)) {
-            $updateData = ['komentar' => $komentar];
-            if (!empty($rating)) {
-                $updateData['rating'] = $rating;
-            }
+        $ulasan = UlasanProduk::where('id_ulasan', $validated['id_ulasan'])
+            ->where('id_pembeli', $validated['id_pembeli'])
+            ->first();
 
-            $updated = UlasanProduk::where('id', $id)->update($updateData);
-
-            if ($updated) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Ulasan berhasil diperbarui',
-                ]);
-            }
-
+        if (! $ulasan) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Gagal memperbarui ulasan',
-            ]);
+                'message' => 'Ulasan tidak ditemukan atau bukan milik Anda',
+            ], 403);
         }
 
+        $ulasan->update([
+            'komentar' => $validated['komentar'],
+            'rating' => $validated['rating'],
+        ]);
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'ID atau komentar kosong',
+            'status' => 'success',
+            'message' => 'Ulasan berhasil diperbarui',
         ]);
     }
 
     /**
-     * API: Delete review.
+     * API: Delete review owned by the buyer.
      */
     public function apiDestroy(Request $request, $id = null): JsonResponse
     {
-        $delId = $id ?? $request->query('id') ?? $request->input('id');
+        $delId = $id ?? $request->query('id') ?? $request->input('id_ulasan');
+        $idPembeli = $request->integer('id_pembeli') ?: (int) $request->input('id_pembeli');
 
-        if (!empty($delId)) {
-            $deleted = UlasanProduk::where('id', $delId)->delete();
-
-            if ($deleted) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Ulasan berhasil dihapus',
-                ]);
-            }
-
+        if (! $delId) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Gagal menghapus ulasan',
+                'message' => 'ID ulasan diperlukan',
+            ], 422);
+        }
+
+        $deleted = UlasanProduk::where('id_ulasan', $delId)
+            ->when($idPembeli, fn ($query) => $query->where('id_pembeli', $idPembeli))
+            ->delete();
+
+        if ($deleted) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Ulasan berhasil dihapus',
             ]);
         }
 
         return response()->json([
             'status' => 'error',
-            'message' => 'ID diperlukan',
-        ]);
+            'message' => 'Gagal menghapus ulasan',
+        ], 403);
     }
 }

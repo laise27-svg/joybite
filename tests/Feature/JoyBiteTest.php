@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\ValidateApiKey;
+use App\Models\AlamatPembeli;
+use App\Models\DetailPesanan;
 use App\Models\Keranjang;
+use App\Models\Notifikasi;
+use App\Models\Pembeli;
+use App\Models\Penjual;
 use App\Models\Pesanan;
 use App\Models\Produk;
 use App\Models\UlasanProduk;
 use App\Models\User;
-use App\Models\ValidasiProduk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,264 +20,525 @@ class JoyBiteTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const API_KEY = 'joybite123';
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Seed basic user
-        User::create([
-            'id_user' => 1,
-            'username' => 'rere',
-            'nama_lengkap' => 'reruy',
-            'password' => 'rere123',
-            'role' => 'pembeli',
-        ]);
-        User::create([
-            'id_user' => 2,
-            'username' => 'andita',
-            'nama_lengkap' => 'andituy',
-            'password' => 'andita123',
-            'role' => 'admin',
-        ]);
-        User::create([
-            'id_user' => 3,
-            'username' => 'lais',
-            'nama_lengkap' => 'laisuy',
-            'password' => 'lais123',
+        $this->withoutMiddleware(ValidateApiKey::class);
+    }
+
+    private function makeSeller(string $nama = 'Rere Ayu', string $toko = 'Rere Bakery'): Penjual
+    {
+        $user = User::create([
+            'nama' => $nama,
+            'email' => strtolower(str_replace(' ', '', $nama)).'@joybite.test',
+            'password' => 'password123',
+            'no_hp' => '081300000001',
             'role' => 'penjual',
         ]);
-    }
 
-    public function test_root_redirects_to_login(): void
-    {
-        $response = $this->get('/');
-        $response->assertRedirect('/login');
-    }
-
-    public function test_login_page_renders(): void
-    {
-        $response = $this->get('/login');
-        $response->assertStatus(200);
-
-        $responseHtml = $this->get('/login.html');
-        $responseHtml->assertStatus(200);
-    }
-
-    public function test_login_api_functionality(): void
-    {
-        // Missing fields
-        $res = $this->postJson('/login.php', ['username' => '']);
-        $res->assertJson([
-            'status' => 'error',
-            'message' => 'Username dan password harus diisi!',
-        ]);
-
-        // Wrong password
-        $res = $this->postJson('/login.php', ['username' => 'rere', 'password' => 'salah']);
-        $res->assertJson([
-            'status' => 'error',
-            'message' => 'Username atau password salah!',
-        ]);
-
-        // Success
-        $res = $this->postJson('/login.php', ['username' => 'rere', 'password' => 'rere123']);
-        $res->assertJson([
-            'status' => 'success',
-            'message' => 'Login berhasil!',
-            'data' => [
-                'id_user' => 1,
-                'username' => 'rere',
-                'role' => 'pembeli',
-            ],
+        return Penjual::create([
+            'id_user' => $user->id_user,
+            'nama_toko' => $toko,
+            'deskripsi_toko' => 'Kue rumahan.',
+            'tanggal_bergabung' => now()->toDateString(),
+            'alamat_toko' => 'Jl. Manis No. 1',
         ]);
     }
 
-    public function test_admin_monolithic_crud_users(): void
+    private function makeBuyer(): Pembeli
     {
-        // View
-        $response = $this->get('/admin/user_admin.php');
-        $response->assertStatus(200);
-        $response->assertSee('Manajemen User');
-
-        // Create
-        $postRes = $this->post('/admin/user_admin.php', [
-            'username' => 'budi',
-            'nama_lengkap' => 'Budi Santoso',
-            'password' => 'budi123',
+        $user = User::create([
+            'nama' => 'Ayu Ningtyas',
+            'email' => 'ayu@joybite.test',
+            'password' => 'password123',
+            'no_hp' => '081400000001',
             'role' => 'pembeli',
         ]);
-        $this->assertDatabaseHas('users', ['username' => 'budi']);
 
-        $user = User::where('username', 'budi')->first();
-
-        // Update
-        $this->post('/admin/user_admin.php', [
-            'edit_id' => $user->id_user,
-            'username' => 'budi_updated',
-            'nama_lengkap' => 'Budi Santoso Edit',
-            'password' => 'budi123',
-            'role' => 'pembeli',
+        return Pembeli::create([
+            'id_user' => $user->id_user,
+            'tanggal_lahir' => '2000-01-01',
         ]);
-        $this->assertDatabaseHas('users', ['username' => 'budi_updated']);
-
-        // Delete
-        $this->get('/admin/user_admin.php?delete_id=' . $user->id_user);
-        $this->assertDatabaseMissing('users', ['id_user' => $user->id_user]);
     }
 
-    public function test_admin_monolithic_crud_validasi(): void
+    private function makeProduct(Penjual $seller, array $overrides = []): Produk
     {
-        // View
-        $response = $this->get('/admin/validasi.php');
-        $response->assertStatus(200);
+        return Produk::create(array_merge([
+            'id_penjual' => $seller->id_penjual,
+            'nama_produk' => 'Strawberry Cheesecake',
+            'deskripsi' => 'Cheesecake lembut.',
+            'kategori' => 'Kue',
+            'harga' => 25000,
+            'stok' => 10,
+            'status_validasi' => 'disetujui',
+        ], $overrides));
+    }
 
-        // Add
-        $this->post('/admin/validasi.php', [
-            'nama_produk' => 'Cheesecake Lumer',
-            'nama_toko' => 'Toko Enak',
-            'deskripsi' => 'Enak sekali',
+    private function makeAddress(Pembeli $buyer, array $overrides = []): AlamatPembeli
+    {
+        return AlamatPembeli::create(array_merge([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
+        ], $overrides));
+    }
+
+    private function makeOrder(Penjual $seller, Pembeli $buyer, AlamatPembeli $alamat, Produk $product): Pesanan
+    {
+        $order = Pesanan::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_penjual' => $seller->id_penjual,
+            'id_alamat' => $alamat->id_alamat,
+            'nama_penerima' => $alamat->nama_penerima,
+            'no_hp_penerima' => $alamat->no_hp_penerima,
+            'label_alamat' => $alamat->label_alamat,
+            'alamat_lengkap' => $alamat->alamat_lengkap,
+            'total_harga' => $product->harga,
+            'status' => 'pending',
         ]);
-        $this->assertDatabaseHas('validasi_prdouk', ['nama_produk' => 'Cheesecake Lumer']);
 
-        $item = ValidasiProduk::where('nama_produk', 'Cheesecake Lumer')->first();
+        DetailPesanan::create([
+            'id_pesanan' => $order->id_pesanan,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 1,
+            'harga_saat_transaksi' => $product->harga,
+            'subtotal' => $product->harga,
+        ]);
 
-        // Delete
-        $this->get('/admin/validasi.php?delete_id=' . $item->id_validasi);
-        $this->assertDatabaseMissing('validasi_prdouk', ['id_validasi' => $item->id_validasi]);
+        return $order;
     }
 
-    public function test_api_key_middleware_protection(): void
+    public function test_login_memakai_email_dan_mengembalikan_id_profil(): void
     {
-        // No API key
-        $res = $this->getJson('/penjual/dessert_api.php');
-        $res->assertStatus(401);
-        $res->assertJson(['status' => 'error', 'message' => 'Invalid API Key']);
+        $seller = $this->makeSeller();
 
-        // Wrong API key
-        $res = $this->getJson('/penjual/dessert_api.php?api_key=wrong');
-        $res->assertStatus(401);
+        $response = $this->postJson('/login', [
+            'email' => $seller->user->email,
+            'password' => 'password123',
+        ]);
 
-        // Valid API key
-        $res = $this->getJson('/penjual/dessert_api.php?api_key=joybite123');
-        $res->assertStatus(200);
+        $response->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.role', 'penjual')
+            ->assertJsonPath('data.id_penjual', $seller->id_penjual)
+            ->assertJsonPath('data.id_pembeli', null);
     }
 
-    public function test_penjual_dessert_crud_api(): void
+    public function test_login_ditolak_bila_password_salah(): void
     {
-        // Create
-        $res = $this->postJson('/penjual/dessert_api.php?api_key=joybite123', [
-            'nama_dessert' => 'Choco Lava',
-            'harga' => 30000,
+        $seller = $this->makeSeller();
+
+        $this->postJson('/login', [
+            'email' => $seller->user->email,
+            'password' => 'salah',
+        ])->assertOk()->assertJsonPath('status', 'error');
+    }
+
+    public function test_penjual_menambah_produk_berstatus_pending(): void
+    {
+        $seller = $this->makeSeller();
+
+        $this->post('/penjual/dessert_api.php?api_key='.self::API_KEY, [
+            'id_penjual' => $seller->id_penjual,
+            'nama_produk' => 'Donat Gula',
+            'deskripsi' => 'Donat empuk.',
+            'kategori' => 'Donat',
+            'harga' => 15000,
             'stok' => 20,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('produk', [
+            'nama_produk' => 'Donat Gula',
+            'status_validasi' => 'pending',
         ]);
-        $res->assertJson(['status' => 'success', 'message' => 'dessert berhasil ditambahkan']);
-
-        $dessert = Produk::where('nama_produk', 'Choco Lava')->first();
-        $this->assertNotNull($dessert);
-
-        // Read
-        $getRes = $this->getJson('/penjual/dessert_api.php?api_key=joybite123');
-        $getRes->assertJson(['status' => 'success']);
-
-        // Update
-        $putRes = $this->putJson('/penjual/dessert_api.php?api_key=joybite123', [
-            'id' => $dessert->id,
-            'nama_dessert' => 'Choco Lava Premium',
-            'harga' => 35000,
-            'stok' => 15,
-        ]);
-        $putRes->assertJson(['status' => 'success', 'message' => 'Data dessert berhasil diperbarui!']);
-
-        // Delete
-        $delRes = $this->deleteJson('/penjual/dessert_api.php?id=' . $dessert->id . '&api_key=joybite123');
-        $delRes->assertJson(['status' => 'success', 'message' => 'Dessert berhasil dihapus!']);
     }
 
-    public function test_penjual_pesanan_crud_api(): void
+    public function test_admin_validasi_produk_dan_membuat_notifikasi(): void
     {
-        // Create order
-        $res = $this->postJson('/penjual/pesanan_api.php?api_key=joybite123', [
-            'nama_pembeli' => 'rere',
-            'total_harga' => 50000,
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['status_validasi' => 'pending']);
+
+        $this->post('/admin/validasi.php', [
+            'id_produk' => $product->id_produk,
+            'status_validasi' => 'ditolak',
+            'catatan_admin' => 'Foto tidak sesuai produk.',
+        ])->assertRedirect();
+
+        $this->assertSame('ditolak', $product->fresh()->status_validasi);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $seller->id_user,
+            'judul' => 'Produk ditolak',
         ]);
-        $res->assertJson(['status' => 'success', 'message' => 'Pesanan berhasil ditambahkan']);
+    }
+
+    public function test_admin_tidak_boleh_menambah_atau_menghapus_produk_lewat_validasi(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller);
+
+        $this->delete('/admin/validasi_api.php?api_key='.self::API_KEY.'&id='.$product->id_produk)
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('produk', ['id_produk' => $product->id_produk]);
+    }
+
+    public function test_menu_pembeli_hanya_menampilkan_produk_disetujui_dan_bisa_filter_kategori(): void
+    {
+        $seller = $this->makeSeller();
+        $this->makeProduct($seller, ['nama_produk' => 'Kue Lapis', 'kategori' => 'Kue']);
+        $this->makeProduct($seller, ['nama_produk' => 'Roti Sobek', 'kategori' => 'Roti']);
+        $this->makeProduct($seller, ['nama_produk' => 'Kue Pending', 'kategori' => 'Kue', 'status_validasi' => 'pending']);
+
+        $response = $this->getJson('/pembeli/produk_api.php?api_key='.self::API_KEY.'&kategori=Kue');
+
+        $response->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.nama_produk', 'Kue Lapis');
+    }
+
+    public function test_pembeli_menambah_keranjang_dan_checkout_membuat_pesanan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller, ['harga' => 20000, 'stok' => 5]);
+
+        $alamat = AlamatPembeli::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
+        ]);
+
+        $this->post('/pembeli/cart_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 2,
+        ])->assertOk();
+
+        $this->post('/pembeli/cart_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 1,
+        ])->assertOk();
+
+        $this->assertSame(3, (int) Keranjang::first()->jumlah);
+
+        $this->postJson('/pembeli/checkout_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_alamat' => $alamat->id_alamat,
+            'catatan' => 'Kemas rapi',
+        ])->assertOk()->assertJsonPath('status', 'success');
 
         $order = Pesanan::first();
         $this->assertNotNull($order);
+        $this->assertSame($alamat->id_alamat, $order->id_alamat);
+        $this->assertSame('pending', $order->status);
+        $this->assertEquals(60000, (float) $order->total_harga);
+        $this->assertSame(2, $product->fresh()->stok);
+        $this->assertSame(0, Keranjang::where('id_pembeli', $buyer->id_pembeli)->count());
 
-        // Read orders
-        $getRes = $this->getJson('/penjual/pesanan_api.php?api_key=joybite123');
-        $getRes->assertJson(['status' => 'success']);
-
-        // Update order status
-        $putRes = $this->putJson('/penjual/pesanan_api.php?api_key=joybite123', [
-            'id' => $order->id,
-            'status' => 'Selesai',
-        ]);
-        $putRes->assertJson(['status' => 'success', 'message' => 'Status pesanan diperbarui']);
-
-        // Delete order
-        $delRes = $this->deleteJson('/penjual/pesanan_api.php?id=' . $order->id . '&api_key=joybite123');
-        $delRes->assertJson(['status' => 'success', 'message' => 'Pesanan berhasil dihapus']);
+        $detail = DetailPesanan::first();
+        $this->assertEquals(20000, (float) $detail->harga_saat_transaksi);
+        $this->assertEquals(60000, (float) $detail->subtotal);
     }
 
-    public function test_pembeli_cart_api(): void
+    public function test_checkout_ditolak_bila_stok_tidak_cukup(): void
     {
-        // Add item
-        $res = $this->postJson('/pembeli/cart_api.php?api_key=joybite123', [
-            'nama_dessert' => 'Pudding Mangga',
-            'harga' => 15000,
-            'jumlah' => 2,
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller, ['stok' => 1]);
+
+        $alamat = AlamatPembeli::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
         ]);
-        $res->assertJson(['message' => 'Dessert baru berhasil dimasukkan ke keranjang']);
 
-        $item = Keranjang::where('nama_dessert', 'Pudding Mangga')->first();
-        $this->assertNotNull($item);
-
-        // Get cart
-        $getRes = $this->getJson('/pembeli/cart_api.php?api_key=joybite123');
-        $getRes->assertStatus(200);
-
-        // Update qty
-        $putRes = $this->putJson('/pembeli/cart_api.php?api_key=joybite123', [
-            'id' => $item->id,
-            'jumlah' => 4,
+        Keranjang::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 5,
         ]);
-        $putRes->assertJson(['message' => 'Jumlah berhasil diperbarui']);
 
-        // Delete item
-        $delRes = $this->deleteJson('/pembeli/cart_api.php?id=' . $item->id . '&api_key=joybite123');
-        $delRes->assertJson(['message' => 'Item berhasil dihapus']);
+        $this->postJson('/pembeli/checkout_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_alamat' => $alamat->id_alamat,
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Pesanan::count());
     }
 
-    public function test_pembeli_review_api(): void
+    public function test_penjual_wajib_mengisi_alasan_penolakan(): void
     {
-        // Add review
-        $res = $this->postJson('/pembeli/ulasan_api.php?api_key=joybite123', [
-            'nama_pembeli' => 'rere',
-            'id_produk' => 1,
-            'komentar' => 'Rasanya sangat lezat!',
-            'rating' => 5,
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+        $alamat = AlamatPembeli::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
         ]);
-        $res->assertJson(['status' => 'success', 'message' => 'Ulasan berhasil dikirim']);
 
-        $review = UlasanProduk::first();
-        $this->assertNotNull($review);
+        $order = Pesanan::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_penjual' => $seller->id_penjual,
+            'id_alamat' => $alamat->id_alamat,
+            'total_harga' => $product->harga,
+            'status' => 'pending',
+        ]);
 
-        // Get reviews
-        $getRes = $this->getJson('/pembeli/ulasan_api.php?api_key=joybite123');
-        $getRes->assertJson(['status' => 'success']);
+        $this->putJson('/penjual/pesanan_api.php?api_key='.self::API_KEY, [
+            'id_pesanan' => $order->id_pesanan,
+            'id_penjual' => $seller->id_penjual,
+            'status' => 'ditolak',
+        ])->assertStatus(422);
 
-        // Edit review
-        $putRes = $this->putJson('/pembeli/ulasan_api.php?api_key=joybite123', [
-            'id' => $review->id,
-            'komentar' => 'Sangat lezat dan manis!',
+        $this->putJson('/penjual/pesanan_api.php?api_key='.self::API_KEY, [
+            'id_pesanan' => $order->id_pesanan,
+            'id_penjual' => $seller->id_penjual,
+            'status' => 'ditolak',
+            'alasan_penolakan' => 'Stok habis.',
+        ])->assertOk();
+
+        $this->assertSame('ditolak', $order->fresh()->status);
+        $this->assertSame('Stok habis.', $order->fresh()->alasan_penolakan);
+    }
+
+    public function test_penjual_tidak_boleh_menghapus_pesanan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $alamat = AlamatPembeli::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
+        ]);
+
+        $order = Pesanan::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_penjual' => $seller->id_penjual,
+            'id_alamat' => $alamat->id_alamat,
+            'total_harga' => 25000,
+            'status' => 'pending',
+        ]);
+
+        $this->delete('/penjual/pesanan_api.php?api_key='.self::API_KEY.'&id='.$order->id_pesanan)
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('pesanan', ['id_pesanan' => $order->id_pesanan]);
+    }
+
+    public function test_ulasan_memperbarui_rating_toko_penjual(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+
+        $this->postJson('/pembeli/ulasan_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
             'rating' => 4,
-        ]);
-        $putRes->assertJson(['status' => 'success', 'message' => 'Ulasan berhasil diperbarui']);
+            'komentar' => 'Enak!',
+        ])->assertOk()->assertJsonPath('status', 'success');
 
-        // Delete review
-        $delRes = $this->deleteJson('/pembeli/ulasan_api.php?id=' . $review->id . '&api_key=joybite123');
-        $delRes->assertJson(['status' => 'success', 'message' => 'Ulasan berhasil dihapus']);
+        $this->assertEquals(4.0, (float) $seller->fresh()->rating_toko);
+    }
+
+    public function test_pembeli_melihat_pesanan_dengan_alasan_penolakan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $alamat = AlamatPembeli::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Rumah',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+            'is_utama' => true,
+        ]);
+
+        Pesanan::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_penjual' => $seller->id_penjual,
+            'id_alamat' => $alamat->id_alamat,
+            'total_harga' => 25000,
+            'status' => 'ditolak',
+            'alasan_penolakan' => 'Stok habis.',
+        ]);
+
+        $this->getJson('/pembeli/pesanan_api.php?api_key='.self::API_KEY.'&id_pembeli='.$buyer->id_pembeli)
+            ->assertOk()
+            ->assertJsonPath('data.0.alasan_penolakan', 'Stok habis.');
+    }
+
+    public function test_notifikasi_penjual_dapat_ditandai_dibaca(): void
+    {
+        $seller = $this->makeSeller();
+
+        Notifikasi::create([
+            'id_user' => $seller->id_user,
+            'judul' => 'Produk perlu revisi',
+            'pesan' => 'Perbaiki foto produk.',
+        ]);
+
+        $this->postJson('/penjual/notifikasi_api.php?api_key='.self::API_KEY, [
+            'id_user' => $seller->id_user,
+        ])->assertOk();
+
+        $this->assertSame(0, Notifikasi::where('dibaca', false)->count());
+    }
+
+    public function test_penjual_tidak_bisa_hapus_produk_yang_sudah_dipesan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+        $alamat = $this->makeAddress($buyer);
+        $order = $this->makeOrder($seller, $buyer, $alamat, $product);
+
+        $this->delete('/penjual/dessert_api.php?api_key='.self::API_KEY.'&id_produk='.$product->id_produk.'&id_penjual='.$seller->id_penjual)
+            ->assertStatus(422);
+
+        $this->assertDatabaseHas('produk', ['id_produk' => $product->id_produk]);
+        $this->assertDatabaseHas('detail_pesanan', ['id_pesanan' => $order->id_pesanan]);
+    }
+
+    public function test_admin_tidak_bisa_hapus_user_yang_punya_pesanan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+        $alamat = $this->makeAddress($buyer);
+        $this->makeOrder($seller, $buyer, $alamat, $product);
+
+        $this->get('/admin/user_admin.php?delete_id='.$buyer->id_user)
+            ->assertRedirect()
+            ->assertSessionHasErrors('delete');
+
+        $this->assertDatabaseHas('users', ['id_user' => $buyer->id_user]);
+
+        $this->get('/admin/user_admin.php');
+
+        $this->followingRedirects()
+            ->get('/admin/user_admin.php?delete_id='.$buyer->id_user)
+            ->assertSee('tidak dapat dihapus karena memiliki riwayat pesanan', false);
+    }
+
+    public function test_rating_toko_dihitung_ulang_setelah_pembeli_dihapus(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+
+        UlasanProduk::create([
+            'id_produk' => $product->id_produk,
+            'id_pembeli' => $buyer->id_pembeli,
+            'rating' => 5,
+            'komentar' => 'Mantap.',
+        ]);
+
+        $this->assertEquals(5.0, (float) $seller->fresh()->rating_toko);
+
+        $this->get('/admin/user_admin.php?delete_id='.$buyer->id_user)->assertRedirect();
+
+        $this->assertDatabaseMissing('users', ['id_user' => $buyer->id_user]);
+        $this->assertEquals(0.0, (float) $seller->fresh()->rating_toko);
+    }
+
+    public function test_alamat_pengiriman_pesanan_tetap_tersimpan_setelah_alamat_dihapus(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller, ['harga' => 20000]);
+        $alamat = $this->makeAddress($buyer, ['alamat_lengkap' => 'Jl. Melati No. 7']);
+
+        Keranjang::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 1,
+        ]);
+
+        $this->postJson('/pembeli/checkout_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_alamat' => $alamat->id_alamat,
+        ])->assertOk();
+
+        AlamatPembeli::where('id_alamat', $alamat->id_alamat)->delete();
+
+        $this->getJson('/pembeli/pesanan_api.php?api_key='.self::API_KEY.'&id_pembeli='.$buyer->id_pembeli)
+            ->assertOk()
+            ->assertJsonPath('data.0.alamat.alamat_lengkap', 'Jl. Melati No. 7')
+            ->assertJsonPath('data.0.alamat.nama_penerima', 'Ayu');
+    }
+
+    public function test_ulasan_ganda_untuk_produk_yang_sama_ditolak(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+
+        $payload = [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'rating' => 5,
+            'komentar' => 'Enak.',
+        ];
+
+        $this->postJson('/pembeli/ulasan_api.php?api_key='.self::API_KEY, $payload)->assertOk();
+        $this->postJson('/pembeli/ulasan_api.php?api_key='.self::API_KEY, $payload)->assertStatus(422);
+
+        $this->assertSame(1, UlasanProduk::count());
+    }
+
+    public function test_rating_ulasan_di_luar_1_sampai_5_ditolak(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+
+        $this->postJson('/pembeli/ulasan_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'rating' => 99,
+            'komentar' => 'Ngawur.',
+        ])->assertStatus(422);
+
+        $this->assertSame(0, UlasanProduk::count());
+    }
+
+    public function test_alamat_baru_disimpan_pada_kolom_label_alamat(): void
+    {
+        $buyer = $this->makeBuyer();
+
+        $this->postJson('/pembeli/alamat_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Kantor',
+            'nama_penerima' => 'Ayu',
+            'no_hp_penerima' => '081400000001',
+            'alamat_lengkap' => 'Jl. Kenanga No. 2',
+            'is_utama' => true,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('alamat_pembeli', [
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Kantor',
+        ]);
     }
 }

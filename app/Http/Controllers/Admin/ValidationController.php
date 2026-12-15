@@ -3,121 +3,150 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ValidasiProduk;
+use App\Models\Notifikasi;
+use App\Models\Produk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ValidationController extends Controller
 {
+    private const STATUS_VALIDASI = ['pending', 'disetujui', 'ditolak', 'revisi'];
+
     /**
-     * Monolithic Web: List products to validate.
+     * Monolithic Web: List seller products waiting for admin validation.
      */
     public function index(): View
     {
-        $products = ValidasiProduk::orderBy('id_validasi', 'desc')->get();
-        return view('admin.validasi', compact('products'));
+        $products = Produk::with(['penjual.user'])
+            ->orderByRaw("CASE status_validasi WHEN 'pending' THEN 0 WHEN 'revisi' THEN 1 WHEN 'ditolak' THEN 2 ELSE 3 END")
+            ->orderByDesc('id_produk')
+            ->get();
+
+        return view('admin.validasi', [
+            'products' => $products,
+            'statusOptions' => self::STATUS_VALIDASI,
+        ]);
     }
 
     /**
-     * Monolithic Web: Add product to validate.
+     * Monolithic Web: Approve, reject, or send a product back for revision.
      */
     public function store(Request $request): RedirectResponse
     {
-        ValidasiProduk::create([
-            'nama_produk' => $request->input('nama_produk'),
-            'nama_toko' => $request->input('nama_toko'),
-            'status' => 'Menunggu Validasi',
-            'deskripsi' => $request->input('deskripsi', ''),
-            'dibuat_pada' => now()->toDateString(),
+        $validated = $request->validate([
+            'id_produk' => ['required', 'integer', 'exists:produk,id_produk'],
+            'status_validasi' => ['required', Rule::in(self::STATUS_VALIDASI)],
+            'catatan_admin' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $this->applyValidation(
+            (int) $validated['id_produk'],
+            $validated['status_validasi'],
+            $validated['catatan_admin'] ?? null,
+        );
 
         return redirect()->back();
     }
 
     /**
-     * Monolithic Web: Delete validation product.
+     * Delete a submitted product is no longer allowed. This keeps the route alive.
      */
     public function destroy(Request $request, $id = null): RedirectResponse
     {
-        $deleteId = $id ?? $request->query('delete_id');
-        if ($deleteId) {
-            ValidasiProduk::where('id_validasi', $deleteId)->delete();
-        }
         return redirect()->back();
     }
 
     /**
-     * API: Get all validation products.
+     * API: Get all products with validation status.
      */
     public function apiGet(): JsonResponse
     {
-        $products = ValidasiProduk::orderBy('id_validasi', 'desc')->get();
+        $products = Produk::with('penjual.user')->orderByDesc('id_produk')->get();
+
         return response()->json($products);
     }
 
     /**
-     * API: Create validation product.
+     * API: Submit a validation decision.
      */
     public function apiStore(Request $request): JsonResponse
     {
-        $item = ValidasiProduk::create([
-            'nama_produk' => $request->input('nama_produk'),
-            'nama_toko' => $request->input('nama_toko'),
-            'status' => 'Menunggu Validasi',
-            'deskripsi' => $request->input('deskripsi', ''),
-            'dibuat_pada' => now()->toDateString(),
-        ]);
-
-        return response()->json([
-            'status' => 'success',
-            'id' => $item->id_validasi,
-        ]);
+        return $this->apiUpdate($request);
     }
 
     /**
-     * API: Update status.
+     * API: Update validation status and admin note.
      */
     public function apiUpdate(Request $request): JsonResponse
     {
-        $id = $request->input('id_validasi');
-        $status = $request->input('status');
-
-        $updated = ValidasiProduk::where('id_validasi', $id)->update([
-            'status' => $status,
+        $validated = $request->validate([
+            'id_produk' => ['required', 'integer', 'exists:produk,id_produk'],
+            'status_validasi' => ['required', Rule::in(self::STATUS_VALIDASI)],
+            'catatan_admin' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        if ($updated) {
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Status updated',
-            ]);
-        }
+        $product = $this->applyValidation(
+            (int) $validated['id_produk'],
+            $validated['status_validasi'],
+            $validated['catatan_admin'] ?? null,
+        );
 
-        return response()->json(['status' => 'error']);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Status validasi diperbarui',
+            'data' => $product,
+        ]);
     }
 
     /**
-     * API: Delete validation product.
+     * API: Delete is not permitted for validation records.
      */
     public function apiDestroy(Request $request, $id = null): JsonResponse
     {
-        $deleteId = $id ?? $request->query('id') ?? $request->input('id_validasi');
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Produk penjual tidak boleh dihapus dari menu validasi',
+        ], 422);
+    }
 
-        if (!$deleteId) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'ID required',
+    /**
+     * Persist the validation result and notify the seller.
+     */
+    private function applyValidation(int $idProduk, string $status, ?string $catatan): Produk
+    {
+        $product = Produk::with('penjual.user')->findOrFail($idProduk);
+
+        $product->update([
+            'status_validasi' => $status,
+            'catatan_admin' => $catatan,
+        ]);
+
+        $idUserPenjual = $product->penjual?->id_user;
+
+        if ($idUserPenjual && $status !== 'disetujui') {
+            Notifikasi::create([
+                'id_user' => $idUserPenjual,
+                'judul' => $status === 'ditolak' ? 'Produk ditolak' : 'Produk perlu revisi',
+                'pesan' => sprintf(
+                    'Produk "%s" berstatus %s. Catatan admin: %s',
+                    $product->nama_produk,
+                    $status,
+                    $catatan ?: '-',
+                ),
             ]);
         }
 
-        $deleted = ValidasiProduk::where('id_validasi', $deleteId)->delete();
-
-        if ($deleted) {
-            return response()->json(['status' => 'deleted']);
+        if ($idUserPenjual && $status === 'disetujui') {
+            Notifikasi::create([
+                'id_user' => $idUserPenjual,
+                'judul' => 'Produk disetujui',
+                'pesan' => sprintf('Produk "%s" sudah tampil di etalase.', $product->nama_produk),
+            ]);
         }
 
-        return response()->json(['status' => 'error']);
+        return $product;
     }
 }

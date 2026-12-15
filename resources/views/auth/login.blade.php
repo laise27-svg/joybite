@@ -1,25 +1,20 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - JoyBite</title>
+    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
     <style>
-        * { 
-            box-sizing: border-box; 
-            margin: 0; 
-            padding: 0; 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-        }
-        
-        body { 
-            background-color: #FFFFDC; 
-            color: #334155; 
-            min-height: 100vh; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            padding: 2rem; 
+        .page-login * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        .page-login {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
         }
 
         .login-wrapper {
@@ -32,10 +27,18 @@
         }
 
         .login-left h1 {
-            font-size: 3.5rem;
-            line-height: 1.2;
-            color: #1e293b;
-            font-weight: bold;
+            font-size: clamp(2.4rem, 4vw, 3.5rem);
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: var(--joy-text);
+            font-weight: 800;
+        }
+
+        .login-left p {
+            margin-top: 1.25rem;
+            color: var(--joy-muted);
+            line-height: 1.7;
+            max-width: 380px;
         }
 
         .login-right {
@@ -44,65 +47,95 @@
         }
 
         .login-card {
-            background-color: #ffffff;
+            background: var(--joy-white);
+            border: 1px solid var(--joy-border);
             padding: 3rem 2rem;
-            border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
+            border-radius: 22px;
+            box-shadow: 0 12px 32px rgba(180, 140, 20, 0.1);
             width: 100%;
             max-width: 420px;
         }
 
         .login-card h2 {
             text-align: center;
-            margin-bottom: 2.5rem;
+            margin-bottom: 2rem;
             font-size: 1.8rem;
-            color: #1e293b;
+            color: var(--joy-text);
         }
 
-        .form-group { 
-            margin-bottom: 1.5rem; 
+        .form-group {
+            margin-bottom: 1.5rem;
         }
 
-        input { 
-            width: 100%; 
-            padding: 1rem; 
-            background-color: #f1f5f9; 
-            border: 2px solid transparent; 
-            border-radius: 8px; 
-            outline: none; 
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .login-card input {
+            width: 100%;
+            padding: 1rem;
+            background: var(--joy-soft);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            outline: none;
+            font: inherit;
             font-size: 1rem;
-            transition: all 0.3s ease;
+            color: var(--joy-text);
+            transition: border-color 0.2s ease, background 0.2s ease;
         }
 
-        input:focus { 
-            border-color: #F28B2A; 
-            background-color: #ffffff;
+        .login-card input:focus {
+            border-color: var(--joy-amber);
+            background: var(--joy-white);
         }
 
-        button { 
-            width: 100%; 
-            background-color: #F28B2A; 
-            color: #000000; 
-            font-weight: bold; 
-            font-size: 1.1rem;
-            padding: 1rem; 
-            border: none; 
-            border-radius: 8px; 
-            cursor: pointer; 
-            margin-top: 1.5rem; 
-            transition: background-color 0.2s; 
+        .login-card button {
+            width: 100%;
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            font: inherit;
+            font-weight: 800;
+            font-size: 1.05rem;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+            box-shadow: var(--joy-shadow-button);
         }
 
-        button:hover { 
-            background-color: #d97722; 
+        .login-card button:hover {
+            background: var(--joy-yellow-hover);
+            transform: translateY(-1px);
         }
 
-        .error-msg { 
-            color: #ef4444; 
-            text-align: center; 
-            margin-top: 1rem; 
-            font-size: 0.9rem; 
-            display: none; 
+        .error-msg {
+            color: var(--joy-danger);
+            background: var(--joy-danger-soft);
+            border: 1px solid #F5C6C0;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 1rem;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: none;
+        }
+
+        .demo-accounts {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px dashed var(--joy-border);
+            color: var(--joy-muted);
+            font-size: 0.8rem;
+            line-height: 1.6;
         }
 
         @media (max-width: 768px) {
@@ -111,16 +144,26 @@
                 text-align: center;
                 gap: 2rem;
             }
+
             .login-left h1 {
-                font-size: 2.5rem;
+                font-size: 2.4rem;
             }
+
+            .login-left p {
+                margin-inline: auto;
+            }
+
             .login-right {
                 justify-content: center;
             }
+
+            .login-card {
+                padding: 2rem 1.5rem;
+            }
         }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
 </head>
+
 <body class="page-login">
 
     <div class="login-wrapper">
@@ -133,14 +176,20 @@
                 <h2>Login</h2>
                 <form id="formLogin">
                     <div class="form-group">
-                        <input type="text" id="username" placeholder="Username" required>
+                        <label class="sr-only" for="email">Email</label>
+                        <input type="email" id="email" name="email" placeholder="Email" autocomplete="email" required>
                     </div>
                     <div class="form-group">
-                        <input type="password" id="password" placeholder="Password" required>
+                        <label class="sr-only" for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
                     </div>
                     <button type="submit">Masuk</button>
-                    <p class="error-msg" id="pesanError"></p>
+                    <p class="error-msg" id="pesanError" role="alert"></p>
                 </form>
+                <div class="demo-accounts">
+                    Demo: admin1@joybite.test / penjual1@joybite.test / pembeli1@joybite.test<br>
+                    Password semua akun: <strong>password123</strong>
+                </div>
             </div>
         </div>
     </div>
@@ -148,59 +197,64 @@
     <script>
         const baseURL = "{{ url('/') }}";
 
-        if(localStorage.getItem("isLoggedIn") === "true") {
-            const role = localStorage.getItem("role");
-            if(role === 'admin') {
+        function redirectByRole(role) {
+            if (role === 'admin') {
                 window.location.href = "{{ url('/admin/validasi.php') }}";
-            } else if(role === 'penjual') {
+            } else if (role === 'penjual') {
                 window.location.href = "{{ url('/penjual/index.html') }}";
-            } else if(role === 'pembeli') {
-                window.location.href = "{{ url('/pembeli/menu.php') }}";
             } else {
-                localStorage.clear();
+                window.location.href = "{{ url('/pembeli/menu.php') }}";
             }
         }
 
-        document.getElementById('formLogin').addEventListener('submit', function(e) {
+        if (localStorage.getItem("isLoggedIn") === "true") {
+            redirectByRole(localStorage.getItem("role"));
+        }
+
+        document.getElementById('formLogin').addEventListener('submit', function (e) {
             e.preventDefault();
-            
-            const dataLogin = {
-                username: document.getElementById('username').value,
-                password: document.getElementById('password').value
-            };
 
             fetch(`${baseURL}/login.php`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(dataLogin)
+                body: JSON.stringify({
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                })
             })
-            .then(response => response.json())
-            .then(hasil => {
-                if(hasil.status === "success") {
+                .then(response => response.json())
+                .then(hasil => {
+                    if (hasil.status !== "success") {
+                        const pesanError = document.getElementById('pesanError');
+                        pesanError.innerText = hasil.message;
+                        pesanError.style.display = "block";
+                        return;
+                    }
+
                     localStorage.setItem("isLoggedIn", "true");
                     localStorage.setItem("role", hasil.data.role);
                     localStorage.setItem("id_user", hasil.data.id_user);
-                    localStorage.setItem("username", hasil.data.username);
-                    
-                    alert("Login berhasil sebagai " + hasil.data.role + "!");
-                    
-                    if(hasil.data.role === 'admin') {
-                        window.location.href = "{{ url('/admin/validasi.php') }}"; 
-                    } else if(hasil.data.role === 'penjual') {
-                        window.location.href = "{{ url('/penjual/index.html') }}";
-                    } else if(hasil.data.role === 'pembeli') {
-                        window.location.href = "{{ url('/pembeli/menu.php') }}";
+                    localStorage.setItem("username", hasil.data.nama);
+                    localStorage.setItem("email", hasil.data.email);
+
+                    if (hasil.data.id_pembeli) {
+                        localStorage.setItem("id_pembeli", hasil.data.id_pembeli);
                     } else {
-                        window.location.href = "{{ url('/login.html') }}";
+                        localStorage.removeItem("id_pembeli");
                     }
-                } else {
-                    const pesanError = document.getElementById('pesanError');
-                    pesanError.innerText = hasil.message;
-                    pesanError.style.display = "block";
-                }
-            })
-            .catch(error => console.error('Error:', error));
+
+                    if (hasil.data.id_penjual) {
+                        localStorage.setItem("id_penjual", hasil.data.id_penjual);
+                        localStorage.setItem("nama_toko", hasil.data.nama_toko || hasil.data.nama);
+                    } else {
+                        localStorage.removeItem("id_penjual");
+                    }
+
+                    redirectByRole(hasil.data.role);
+                })
+                .catch(error => console.error('Error:', error));
         });
     </script>
 </body>
+
 </html>

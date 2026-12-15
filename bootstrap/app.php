@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ValidateApiKey;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,16 +21,20 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin/validasi_api.php',
             'penjual/dessert_api.php',
             'penjual/pesanan_api.php',
+            'penjual/notifikasi_api.php',
             'pembeli/cart_api.php',
             'pembeli/produk_api.php',
             'pembeli/ulasan_api.php',
+            'pembeli/alamat_api.php',
+            'pembeli/checkout_api.php',
+            'pembeli/pesanan_api.php',
             'admin/user_admin.php',
             'admin/validasi.php',
             'api/*',
         ]);
 
         $middleware->alias([
-            'api_key' => \App\Http\Middleware\ValidateApiKey::class,
+            'api_key' => ValidateApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

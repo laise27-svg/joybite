@@ -4,33 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JoyBite - Validasi Produk</title>
-    <style>
-        :root {
-            --primary-bg: #FFFBE9;    
-            --secondary-bg: #FFFFDC;  
-            --accent-orange: #F28B2A; 
-            --text-color: #5d5d5d;
-            --white: #ffffff;
-            --border-color: #f0ead2;
-        }
-
-        * {
+        <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+<style>* {
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
         body {
             margin: 0;
             display: flex;
-            background-color: var(--primary-bg);
-            color: var(--text-color);
+            background-color: var(--joy-canvas);
+            color: var(--joy-text);
         }
 
         .sidebar {
             width: 260px;
-            height: 100vh;
-            background-color: var(--secondary-bg);
-            border-right: 1px solid var(--border-color);
+            min-height: 100vh;
+            background-color: var(--joy-soft);
+            border-right: 1px solid var(--joy-border);
             padding: 30px 20px;
             position: fixed;
         }
@@ -38,36 +28,48 @@
         .logo {
             font-size: 28px;
             font-weight: 800;
-            color: var(--accent-orange);
+            color: var(--joy-amber);
             margin-bottom: 40px;
             text-align: center;
             letter-spacing: 1px;
         }
 
-        .nav-menu {
-            list-style: none;
-            padding: 0;
-        }
+        .nav-menu { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
 
         .nav-item {
+            display: block;
+            width: 100%;
             padding: 14px 20px;
-            margin-bottom: 10px;
+            border: none;
             border-radius: 15px;
-            cursor: pointer;
-            transition: all 0.3s ease;
+            background: transparent;
+            font: inherit;
+            font-size: 14px;
             font-weight: 500;
+            text-align: left;
+            text-decoration: none;
+            color: var(--joy-text);
+            cursor: pointer;
+            transition: background 0.25s ease, color 0.25s ease;
         }
 
-        .nav-item:hover {
-            background-color: #fffdf0;
-            color: var(--accent-orange);
-        }
+        .nav-item:hover { background-color: var(--joy-soft); color: var(--joy-amber); }
 
         .nav-item.active {
-            background-color: var(--accent-orange);
-            color: var(--white);
-            font-weight: 600;
-            box-shadow: 0 4px 10px rgba(242, 139, 42, 0.2);
+            background: var(--joy-soft);
+            color: var(--joy-amber);
+            font-weight: 700;
+        }
+
+        .nav-item.nav-logout {
+            margin-top: 30px;
+            color: var(--joy-danger);
+            font-weight: 700;
+        }
+
+        .nav-item.nav-logout:hover {
+            background: var(--joy-danger-soft);
+            color: var(--joy-danger);
         }
 
         .main-content {
@@ -80,41 +82,33 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 40px;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 24px;
-            color: #333;
-        }
+        header h1 { margin: 0; font-size: 24px; color: var(--joy-text); }
 
-        .btn-add {
-            background-color: var(--accent-orange);
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 25px;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 4px 10px rgba(242, 139, 42, 0.3);
-            transition: transform 0.2s, background-color 0.2s;
-        }
-
-        .btn-add:hover {
-            transform: scale(1.05);
-            background-color: #e67e17;
+        .criteria {
+            background: var(--joy-white);
+            border: 1px dashed var(--joy-border);
+            border-radius: 14px;
+            padding: 14px 18px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 26px;
+            color: var(--joy-muted);
         }
 
         .product-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
             gap: 25px;
             margin-bottom: 50px;
         }
 
         .product-card {
-            background: var(--white);
+            background: var(--joy-white);
             border-radius: 20px;
             padding: 20px;
             box-shadow: 0 5px 15px rgba(0,0,0,0.03);
@@ -123,160 +117,171 @@
         }
 
         .product-card:hover {
-            border: 1px solid var(--accent-orange);
-            transform: translateY(-5px);
+            border-color: var(--joy-yellow);
+            transform: translateY(-3px);
         }
 
-        .image-placeholder {
+        .product-image {
             width: 100%;
             height: 160px;
-            background-color: var(--secondary-bg);
+            object-fit: cover;
             border-radius: 15px;
             margin-bottom: 15px;
+            background-color: var(--joy-soft);
         }
 
-        .product-card h3 {
-            margin: 10px 0 5px 0;
-            font-size: 18px;
-            color: #444;
-        }
+        .product-card h3 { margin: 10px 0 5px 0; font-size: 18px; color: var(--joy-text); }
 
-        .store-name {
-            font-size: 14px;
-            color: #999;
-            margin-bottom: 15px;
+        .store-name { font-size: 13px; color: var(--joy-muted); margin-bottom: 8px; }
+
+        .meta-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            font-size: 13px;
         }
 
         .status-badge {
-            background-color: #fff4e6;
-            color: var(--accent-orange);
             padding: 4px 12px;
             border-radius: 20px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: bold;
+            text-transform: uppercase;
+            background-color: var(--joy-soft);
+            color: var(--joy-amber);
         }
 
-        .btn-delete {
-            margin-top: 15px;
-            background: none;
-            border: none;
-            color: #d9534f;
-            cursor: pointer;
-            font-size: 13px;
-            padding: 0;
-            font-weight: bold;
-            text-decoration: none;
-            display: inline-block;
+        .status-badge.pending { background: var(--joy-warning-soft); color: var(--joy-warning); }
+        .status-badge.disetujui { background: var(--joy-success-soft); color: var(--joy-success); }
+        .status-badge.ditolak { background: var(--joy-danger-soft); color: var(--joy-danger); }
+        .status-badge.revisi { background: var(--joy-info-soft); color: var(--joy-info); }
+
+        .desc { font-size: 13px; line-height: 1.5; color: var(--joy-muted); margin: 8px 0 14px; }
+
+        .validation-form {
+            display: grid;
+            gap: 10px;
+            border-top: 1px dashed var(--joy-border);
+            padding-top: 14px;
         }
 
-        .btn-delete:hover {
-            text-decoration: underline;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
+        .validation-form select,
+        .validation-form textarea {
             width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.4);
-            z-index: 1000;
-        }
-
-        .modal-content {
-            background: var(--white);
-            width: 400px;
-            margin: 80px auto;
-            padding: 30px;
-            border-radius: 20px;
-        }
-
-        .modal-content input, .modal-content textarea {
-            width: 100%;
-            margin-bottom: 15px;
-            padding: 12px;
-            border: 1px solid #eee;
+            padding: 10px 12px;
+            border: 1px solid var(--joy-border);
             border-radius: 10px;
             outline: none;
+            font: inherit;
+            font-size: 13px;
         }
 
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
+        .validation-form select:focus,
+        .validation-form textarea:focus { border-color: var(--joy-amber); }
+
+        .btn-save {
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
         }
 
-        .btn-cancel { background: #eee; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
-        .btn-save { background: var(--accent-orange); color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
+        .btn-save:hover { background: var(--joy-yellow-hover); }
+
+        .empty-note { color: var(--joy-muted); }
+
+        @media (max-width: 900px) {
+            .sidebar { width: 210px; }
+            .main-content { margin-left: 210px; width: calc(100% - 210px); padding: 24px; }
+        }
+
+        @media (max-width: 700px) {
+            body { flex-direction: column; }
+            .sidebar { position: static; width: 100%; min-height: auto; }
+            .main-content { margin-left: 0; width: 100%; padding: 20px; }
+        }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
 </head>
 <body class="page-admin-validations">
 
     <aside class="sidebar">
         <div class="logo">JoyBite</div>
-        <ul class="nav-menu">
-            <li class="nav-item" onclick="window.location.href='{{ url('/admin/user_admin.php') }}'">Manajemen User</li>
-            <li class="nav-item active">Validasi Produk</li>
-            <li class="nav-item" onclick="logout()" style="color: #d9534f; margin-top: 30px; font-weight: bold;">Logout</li>
-        </ul>
+        <nav class="nav-menu" aria-label="Navigasi admin">
+            <a class="nav-item" href="{{ url('/admin/user_admin.php') }}">Manajemen User</a>
+            <a class="nav-item active" href="{{ url('/admin/validasi.php') }}" aria-current="page">Validasi Produk</a>
+            <button type="button" class="nav-item nav-logout" onclick="logout()">Logout</button>
+        </nav>
     </aside>
 
     <main class="main-content">
         <header>
             <h1>Validasi Produk</h1>
-            <button class="btn-add" onclick="openModal()">+ Tambah Produk</button>
+            <span class="empty-note">{{ $products->count() }} produk terdaftar</span>
         </header>
+
+        <div class="criteria">
+            Admin hanya memvalidasi kelengkapan data dan kesesuaian gambar dengan nama/kategori produk.
+            Admin tidak berwenang mengubah harga jual penjual. Periksa: judul, harga wajar, deskripsi terisi,
+            serta foto produk sesuai kategori.
+        </div>
 
         <section class="product-grid">
             @if ($products->isEmpty())
-                <p>Tidak ada produk untuk divalidasi.</p>
+                <p class="empty-note">Belum ada produk yang diajukan penjual.</p>
             @else
                 @foreach ($products as $p)
                     <div class="product-card">
-                        <div class="image-placeholder"></div>
+                        @if ($p->gambar)
+                            <img src="{{ asset('images/'.$p->gambar) }}" alt="{{ $p->nama_produk }}" class="product-image">
+                        @else
+                            <div class="product-image"></div>
+                        @endif
                         <h3>{{ $p->nama_produk }}</h3>
-                        <div class="store-name">{{ $p->nama_toko }}</div>
-                        <span class="status-badge">{{ $p->status }}</span>
-                        <p style="font-size: 14px; line-height: 1.5; color: #666; margin-top: 10px;">{{ $p->deskripsi }}</p>
-                        <a href="{{ url('/admin/validasi.php') }}?delete_id={{ $p->id_validasi }}" class="btn-delete" onclick="return confirm('Yakin ingin menghapus produk ini?')">Hapus Produk</a>
+                        <div class="store-name">{{ $p->penjual?->nama_toko }} • {{ $p->penjual?->user?->nama }}</div>
+
+                        <div class="meta-row">
+                            <span class="status-badge {{ $p->status_validasi }}">{{ $p->status_validasi }}</span>
+                            <span>{{ $p->kategori }}</span>
+                            <span>Rp {{ number_format((float) $p->harga, 0, ',', '.') }}</span>
+                            <span>Stok {{ $p->stok }}</span>
+                        </div>
+
+                        <p class="desc">{{ $p->deskripsi ?: 'Deskripsi belum diisi penjual.' }}</p>
+
+                        <form class="validation-form" action="{{ url('/admin/validasi.php') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="id_produk" value="{{ $p->id_produk }}">
+
+                            <select name="status_validasi" required>
+                                @foreach ($statusOptions as $status)
+                                    <option value="{{ $status }}" @selected($p->status_validasi === $status)>{{ $status }}</option>
+                                @endforeach
+                            </select>
+
+                            <textarea name="catatan_admin" rows="2" placeholder="Catatan revisi/keputusan untuk penjual">{{ $p->catatan_admin }}</textarea>
+
+                            <button type="submit" class="btn-save">Simpan Keputusan</button>
+                        </form>
                     </div>
                 @endforeach
             @endif
         </section>
     </main>
 
-    <div id="productModal" class="modal">
-        <div class="modal-content">
-            <h2 style="color: var(--accent-orange); margin-top: 0;">Tambah Produk</h2>
-            <form action="{{ url('/admin/validasi.php') }}" method="POST">
-                @csrf
-                <input type="text" name="nama_produk" placeholder="Nama Produk" required>
-                <input type="text" name="nama_toko" placeholder="Nama Toko" required>
-                <textarea name="deskripsi" rows="4" placeholder="Deskripsi Produk"></textarea>
-                <div class="modal-footer">
-                    <button type="button" class="btn-cancel" onclick="closeModal()">Batal</button>
-                    <button type="submit" name="tambah_produk" class="btn-save">Simpan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <script>
-        function openModal() { document.getElementById('productModal').style.display = 'block'; }
-        function closeModal() { document.getElementById('productModal').style.display = 'none'; }
-        window.onclick = function(event) {
-            const modal = document.getElementById('productModal');
-            if (event.target == modal) closeModal();
-        }
         function logout() {
-            if(confirm("Apakah Anda yakin ingin keluar?")) {
+            if (confirm("Apakah Anda yakin ingin keluar?")) {
                 localStorage.clear();
                 window.location.href = "{{ url('/login.html') }}";
             }
         }
-        if(localStorage.getItem("role") !== "admin") {
+
+        if (localStorage.getItem("role") !== "admin") {
             window.location.href = "{{ url('/login.html') }}";
         }
     </script>

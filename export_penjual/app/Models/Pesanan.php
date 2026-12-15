@@ -4,16 +4,18 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class ProdukDessert extends Model
+class Pesanan extends Model
 {
-    protected $table = 'produk_dessert';
+    protected $table = 'pesanan';
+
     protected $primaryKey = 'id';
+
     public $timestamps = false;
 
     protected $fillable = [
-        'nama_dessert',
-        'harga',
-        'stok',
-        'deskripsi',
+        'nama_pembeli',
+        'total_harga',
+        'status',
+        'tanggal',
     ];
 }

@@ -3,10 +3,13 @@
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ValidationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Pembeli\AddressController;
 use App\Http\Controllers\Pembeli\CartController;
+use App\Http\Controllers\Pembeli\CheckoutController;
 use App\Http\Controllers\Pembeli\MenuController;
 use App\Http\Controllers\Pembeli\ReviewController;
 use App\Http\Controllers\Penjual\DessertController;
+use App\Http\Controllers\Penjual\NotificationController;
 use App\Http\Controllers\Penjual\PesananController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,9 @@ Route::prefix('penjual')->middleware('api_key')->group(function () {
     Route::post('/pesanan', [PesananController::class, 'store']);
     Route::put('/pesanan', [PesananController::class, 'update']);
     Route::delete('/pesanan/{id?}', [PesananController::class, 'destroy']);
+
+    Route::get('/notifikasi', [NotificationController::class, 'apiGet']);
+    Route::post('/notifikasi', [NotificationController::class, 'apiStore']);
 });
 
 // Pembeli API
@@ -53,6 +59,14 @@ Route::prefix('pembeli')->middleware('api_key')->group(function () {
     Route::post('/cart', [CartController::class, 'apiStore']);
     Route::put('/cart', [CartController::class, 'apiUpdate']);
     Route::delete('/cart/{id?}', [CartController::class, 'apiDestroy']);
+
+    Route::get('/alamat', [AddressController::class, 'apiGet']);
+    Route::post('/alamat', [AddressController::class, 'apiStore']);
+    Route::put('/alamat', [AddressController::class, 'apiUpdate']);
+    Route::delete('/alamat/{id?}', [AddressController::class, 'apiDestroy']);
+
+    Route::post('/checkout', [CheckoutController::class, 'apiCheckout']);
+    Route::get('/pesanan', [CheckoutController::class, 'apiOrders']);
 
     Route::get('/ulasan', [ReviewController::class, 'apiGet']);
     Route::post('/ulasan', [ReviewController::class, 'apiStore']);

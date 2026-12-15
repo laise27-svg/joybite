@@ -1,59 +1,440 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JoyBite Penjual Panel</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #fafaf9; color: #334155; padding: 2rem; }
-        .container { max-width: 1000px; margin: 0 auto; }
-        
-        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-        .header-top h2 { font-size: 1.5rem; font-weight: bold; color: #000; margin: 0; }
-        .product-count { color: #475569; font-size: 0.9rem; }
-        
-        .card { background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 1.5rem; margin-bottom: 2.5rem; border: 1px solid #e2e8f0; }
-        
-        table { width: 100%; border-collapse: collapse; text-align: left; }
-        th { padding: 1rem; border-bottom: 2px solid #e2e8f0; color: #1e293b; font-weight: 600; font-size: 1rem; }
-        td { padding: 1rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; color: #0f172a; font-size: 1rem; }
-        
-        .action-links { font-weight: bold; font-size: 0.9rem; }
-        .link-edit { color: #3b82f6; text-decoration: none; cursor: pointer; margin-right: 10px; }
-        .link-delete { color: #ef4444; text-decoration: none; cursor: pointer; }
-        
-        .section-title { font-size: 1.5rem; font-weight: bold; color: #000; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-        
-        .form-container { background-color: #ffffff; border-radius: 12px; padding: 2rem; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-        .form-group { margin-bottom: 1.5rem; }
-        label { display: block; font-size: 0.9rem; font-weight: bold; color: #000; margin-bottom: 0.5rem; }
-        input { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-size: 0.9rem; }
-        input:focus { border-color: #f97316; box-shadow: 0 0 0 2px #ffedd5; }
-        
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-        
-        .button-group { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem; }
-        .btn-cancel { background-color: #ffffff; color: #334155; border: 1px solid #94a3b8; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: bold; cursor: pointer; display: none; }
-        .btn-cancel:hover { background-color: #f8fafc; }
-        .btn-save { background-color: #f97316; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .btn-save:hover { background-color: #ea580c; }
-        
-        .logout-btn { background-color: #ef4444; color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 1rem; float: right; }
-        .logout-btn:hover { background-color: #dc2626; }
-        .clearfix::after { content: ""; clear: both; display: table; }
+    <title>JoyBite Penjual</title>
+        <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+<style>
+        .page-seller * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        .page-seller {
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .header-top h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--joy-text);
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .product-count {
+            color: var(--joy-muted);
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--joy-white);
+            border-radius: 18px;
+            box-shadow: var(--joy-shadow);
+            padding: 1.5rem;
+            margin-bottom: 2.5rem;
+            border: 1px solid var(--joy-border);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            min-width: 720px;
+        }
+
+        th {
+            padding: 1rem;
+            border-bottom: 1px solid var(--joy-border);
+            color: var(--joy-muted);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--joy-border);
+            vertical-align: top;
+            color: var(--joy-text);
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        .product-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .product-thumb {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--joy-border);
+            background: var(--joy-soft);
+            flex-shrink: 0;
+        }
+
+        .product-thumb img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .product-thumb-fallback {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--joy-muted);
+            font-size: 0.6rem;
+            text-align: center;
+            padding: 2px;
+        }
+
+        .action-links {
+            font-weight: 700;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .link-edit {
+            color: var(--joy-info);
+            text-decoration: none;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .link-delete {
+            color: var(--joy-danger);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .link-edit:hover,
+        .link-delete:hover { text-decoration: underline; }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--joy-text);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .form-container {
+            background: var(--joy-white);
+            border-radius: 18px;
+            padding: 2rem;
+            border: 1px solid var(--joy-border);
+            box-shadow: var(--joy-shadow);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--joy-text);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-seller input,
+        .page-seller select,
+        .page-seller textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--joy-border);
+            border-radius: 10px;
+            outline: none;
+            font-size: 0.9rem;
+            font-family: inherit;
+            background: var(--joy-white);
+            color: var(--joy-text);
+        }
+
+        .page-seller input:focus,
+        .page-seller select:focus,
+        .page-seller textarea:focus {
+            border-color: var(--joy-amber);
+            box-shadow: var(--joy-focus-ring);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-cancel {
+            background: var(--joy-soft);
+            color: var(--joy-amber);
+            border: 1px solid var(--joy-border);
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+        }
+
+        .btn-cancel:hover {
+            background: var(--joy-border);
+        }
+
+        .btn-save {
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: var(--joy-shadow-button);
+            transition: background 0.2s ease;
+        }
+
+        .btn-save:hover {
+            background: var(--joy-yellow-hover);
+        }
+
+        .btn-ghost {
+            background: var(--joy-white);
+            color: var(--joy-text);
+            border: 1px solid var(--joy-border);
+            padding: 0.5rem 0.9rem;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-ghost:hover { background: var(--joy-soft); }
+
+        .logout-btn {
+            background: var(--joy-danger-soft);
+            color: var(--joy-danger);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #F9DCD8;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            background: var(--joy-soft);
+            color: var(--joy-muted);
+        }
+
+        .badge.pending { background: var(--joy-warning-soft); color: var(--joy-warning); }
+        .badge.disetujui { background: var(--joy-success-soft); color: var(--joy-success); }
+        .badge.revisi { background: var(--joy-info-soft); color: var(--joy-info); }
+        .badge.ditolak { background: var(--joy-danger-soft); color: var(--joy-danger); }
+        .badge.selesai { background: var(--joy-success-soft); color: var(--joy-success); }
+        .badge.diproses,
+        .badge.dikirim { background: var(--joy-info-soft); color: var(--joy-info); }
+
+        .note {
+            margin-top: 0.35rem;
+            font-size: 0.8rem;
+            color: var(--joy-warning);
+            background: var(--joy-warning-soft);
+            border-radius: 8px;
+            padding: 0.4rem 0.55rem;
+            display: inline-block;
+        }
+
+        .order-detail {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: var(--joy-muted);
+        }
+
+        .order-detail strong { color: var(--joy-text); }
+
+        .order-actions {
+            display: grid;
+            gap: 0.4rem;
+            min-width: 220px;
+        }
+
+        .order-actions select,
+        .order-actions input {
+            padding: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-mini {
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            border: none;
+            border-radius: 999px;
+            padding: 0.5rem 0.9rem;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .btn-mini:hover { background: var(--joy-yellow-hover); }
+
+        .notification-panel {
+            display: none;
+            border: 1px solid var(--joy-border);
+            border-radius: 16px;
+            padding: 1rem;
+            background: var(--joy-white);
+            margin-bottom: 1.5rem;
+            box-shadow: var(--joy-shadow);
+        }
+
+        .notification-panel.open { display: block; }
+
+        .notification-item {
+            padding: 0.75rem 0;
+            border-bottom: 1px dashed var(--joy-border);
+            font-size: 0.9rem;
+        }
+
+        .notification-item:last-child { border-bottom: none; }
+
+        .notification-item.unread strong { color: var(--joy-amber); }
+
+        .bell-btn {
+            position: relative;
+            background: var(--joy-white);
+            border: 1px solid var(--joy-border);
+            border-radius: 999px;
+            padding: 0.5rem 0.9rem;
+            font: inherit;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--joy-text);
+        }
+
+        .bell-btn:hover { background: var(--joy-soft); }
+
+        .bell-count {
+            background: var(--joy-danger);
+            color: var(--joy-white);
+            border-radius: 999px;
+            font-size: 0.7rem;
+            padding: 1px 6px;
+            margin-left: 4px;
+        }
+
+        .status-text { font-weight: 600; }
+
+        .empty-note { color: var(--joy-muted); }
+
+        .js-muted { color: var(--joy-muted); font-size: 0.85rem; }
+        .js-small { font-size: 0.8rem; }
+        .js-danger { color: var(--joy-danger); }
+
+        @media (max-width: 720px) {
+            .page-seller { padding: 1rem; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-container { padding: 1.25rem; }
+        }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+</style>
 </head>
+
 <body class="page-seller">
 
     <div class="container">
-        <div class="clearfix">
+        <div class="header-top">
             <a href="{{ url('/penjual/index.html') }}" class="seller-brand">
                 <span class="material-symbols-outlined">bakery_dining</span>
                 JoyBite
             </a>
-            <button class="logout-btn" onclick="logout()">Keluar / Logout</button>
+            <div class="top-actions">
+                <button type="button" class="bell-btn" onclick="toggleNotifications()">
+                    Notifikasi <span class="bell-count" id="notif-count">0</span>
+                </button>
+                <a href="#" class="btn-ghost" id="preview-link">Lihat Toko (Preview)</a>
+                <button class="logout-btn" onclick="logout()">Keluar / Logout</button>
+            </div>
+        </div>
+
+        <div class="notification-panel" id="notification-panel">
+            <div class="header-top" style="margin-bottom:0.5rem;">
+                <h2 style="font-size:1.1rem;">Notifikasi Validasi Admin</h2>
+                <button type="button" class="btn-ghost" onclick="markNotificationsRead()">Tandai dibaca</button>
+            </div>
+            <div id="notification-list"></div>
         </div>
 
         <div class="header-top">
@@ -65,9 +446,11 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Nama Produk</th>
+                        <th>Produk</th>
+                        <th>Kategori</th>
                         <th>Harga</th>
                         <th>Stok</th>
+                        <th>Status Validasi</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -85,11 +468,9 @@
                 <thead>
                     <tr>
                         <th>ID Pesanan</th>
-                        <th>Nama Pembeli</th>
-                        <th>Total Harga</th>
-                        <th>Status</th>
-                        <th>Tanggal</th>
-                        <th>Aksi</th>
+                        <th>Pembeli & Rincian Item</th>
+                        <th>Total</th>
+                        <th>Status & Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="tabelPesanan">
@@ -99,10 +480,6 @@
         </div>
 
         <div class="section-title">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-            </svg>
             <span id="formTitleText">Formulir tambah / ubah produk</span>
         </div>
 
@@ -114,21 +491,44 @@
                     <label>Nama Produk</label>
                     <input type="text" id="nama" placeholder="Contoh : Cromboloni" required>
                 </div>
-                
+
+                <div class="form-group">
+                    <label>Deskripsi</label>
+                    <textarea id="deskripsi" rows="3" placeholder="Ceritakan bahan dan rasa produk" required></textarea>
+                </div>
+
                 <div class="form-grid">
                     <div class="form-group">
+                        <label>Kategori</label>
+                        <select id="kategori" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            <option value="Kue">Kue</option>
+                            <option value="Donat">Donat</option>
+                            <option value="Roti">Roti</option>
+                            <option value="Pastry">Pastry</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label>Harga Jual</label>
-                        <input type="number" id="harga" placeholder="25000" required>
+                        <input type="number" id="harga" min="1000" placeholder="25000" required>
                     </div>
                     <div class="form-group">
                         <label>Jumlah Stok</label>
-                        <input type="number" id="stok" placeholder="40" required>
+                        <input type="number" id="stok" min="0" placeholder="40" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gambar Produk (jpg/png/webp, maks 2MB)</label>
+                        <input type="file" id="gambar" accept="image/png,image/jpeg,image/webp">
                     </div>
                 </div>
 
+                <p id="hintValidasi" class="js-muted">
+                    Produk baru akan berstatus <strong>pending</strong> sampai disetujui admin.
+                </p>
+
                 <div class="button-group">
                     <button type="button" class="btn-cancel" id="btnCancel" onclick="batalEdit()">Batalkan Pengisian</button>
-                    <button type="submit" class="btn-save" id="btnSubmit">Simpan Semua Perubahan</button>
+                    <button type="submit" class="btn-save" id="btnSubmit">Simpan Produk</button>
                 </div>
             </form>
         </div>
@@ -136,173 +536,311 @@
     </div>
 
     <script>
-    if(localStorage.getItem("isLoggedIn") !== "true") {
-        window.location.href = "{{ url('/login.html') }}";
-    }
+        if (localStorage.getItem("isLoggedIn") !== "true" || localStorage.getItem("role") !== "penjual") {
+            window.location.href = "{{ url('/login.html') }}";
+        }
 
-    function logout() {
-        localStorage.removeItem("isLoggedIn");
-        localStorage.removeItem("role");
-        localStorage.removeItem("id_user");
-        localStorage.removeItem("username");
-        window.location.href = "{{ url('/login.html') }}"; 
-    }
+        const idPenjual = parseInt(localStorage.getItem("id_penjual") || "0", 10);
+        const idUser = parseInt(localStorage.getItem("id_user") || "0", 10);
+        const namaToko = localStorage.getItem("nama_toko") || "Toko Saya";
 
-    const baseURL = "{{ url('/penjual') }}";
+        document.getElementById('preview-link').href = "{{ url('/toko') }}/" + idPenjual;
 
-    function muatDataDessert() {
-        fetch(`${baseURL}/dessert_api.php?api_key=joybite123`)
-            .then(response => response.json())
-            .then(hasil => {
-                const tabel = document.getElementById('tabelDessert');
-                const countText = document.getElementById('productCount');
-                tabel.innerHTML = ''; 
+        function logout() {
+            localStorage.clear();
+            window.location.href = "{{ url('/login.html') }}";
+        }
 
-                if (hasil.status === "success") {
-                    countText.innerText = `Menampilkan ${hasil.data.length} produk`;
-                    hasil.data.forEach(item => {
-                        tabel.innerHTML += `
+        const baseURL = "{{ url('/penjual') }}";
+        const imageBase = "{{ asset('images') }}";
+        const notifURL = `${baseURL}/notifikasi_api.php?api_key=joybite123`;
+        const produkMap = {};
+
+        function editDessertById(id) {
+            if (produkMap[id]) {
+                editDessert(produkMap[id]);
+            }
+        }
+
+        function rupiah(value) {
+            return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            })[character]);
+        }
+
+        function muatDataDessert() {
+            fetch(`${baseURL}/dessert_api.php?api_key=joybite123&id_penjual=${idPenjual}`)
+                .then(response => response.json())
+                .then(hasil => {
+                    const tabel = document.getElementById('tabelDessert');
+                    const countText = document.getElementById('productCount');
+                    tabel.innerHTML = '';
+
+                    if (hasil.status === "success" && hasil.data.length > 0) {
+                        countText.innerText = `Menampilkan ${hasil.data.length} produk`;
+                        hasil.data.forEach(item => {
+                            produkMap[item.id_produk] = item;
+                            const catatan = item.catatan_admin
+                                ? `<div class="note">Catatan admin: ${escapeHtml(item.catatan_admin)}</div>`
+                                : '';
+                            const foto = item.gambar
+                                ? `<img src="${imageBase}/${encodeURIComponent(item.gambar)}" alt="Foto ${escapeHtml(item.nama_produk)}" loading="lazy" onerror="this.remove()">`
+                                : '';
+                            tabel.innerHTML += `
                             <tr>
-                                <td>${item.nama_dessert}</td>
-                                <td>Rp. ${parseInt(item.harga).toLocaleString('id-ID')}</td>
+                                <td>
+                                    <div class="product-cell">
+                                        <div class="product-thumb">
+                                            <span class="product-thumb-fallback">No foto</span>
+                                            ${foto}
+                                        </div>
+                                        <div>
+                                            <strong>${escapeHtml(item.nama_produk)}</strong>
+                                            <div class="js-muted js-small">${escapeHtml(item.deskripsi || '')}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>${escapeHtml(item.kategori)}</td>
+                                <td>${rupiah(item.harga)}</td>
                                 <td>${item.stok}</td>
+                                <td><span class="badge ${item.status_validasi}">${item.status_validasi}</span>${catatan}</td>
                                 <td class="action-links">
-                                    <span class="link-edit" onclick="editDessert('${item.id}', '${item.nama_dessert}', '${item.harga}', '${item.stok}')">[Edit]</span>
-                                    <span class="link-delete" onclick="hapusDessert(${item.id})">[Hapus]</span>
+                                    <span class="link-edit" onclick="editDessertById(${item.id_produk})">[Edit]</span>
+                                    <span class="link-delete" onclick="hapusDessert(${item.id_produk})">[Hapus]</span>
                                 </td>
                             </tr>
                         `;
-                    });
-                } else {
-                    countText.innerText = `Menampilkan 0 produk`;
-                    tabel.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #ef4444;">${hasil.message}</td></tr>`;
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-            });
-    }
-
-    function hapusDessert(id) {
-        if (confirm("Apakah kamu yakin ingin menghapus menu ini?")) {
-            fetch(`${baseURL}/dessert_api.php?id=${id}&api_key=joybite123`, { method: 'DELETE' })
-                .then(response => response.json())
-                .then(hasil => {
-                    if (hasil.status === "success") {
-                        alert(hasil.message);
-                        muatDataDessert();
+                        });
                     } else {
-                        alert("Gagal menghapus: " + hasil.message);
+                        countText.innerText = 'Menampilkan 0 produk';
+                        tabel.innerHTML = `<tr><td colspan="6" class="js-danger" style="text-align: center;">${hasil.message || 'Belum ada produk'}</td></tr>`;
                     }
                 })
                 .catch(error => console.error('Error:', error));
         }
-    }
 
-    function muatDataPesanan() {
-        fetch(`${baseURL}/pesanan_api.php?api_key=joybite123`)
-            .then(response => response.json())
-            .then(hasil => {
-                const tabel = document.getElementById('tabelPesanan');
-                tabel.innerHTML = ''; 
-                if (hasil.status === "success" && hasil.data.length > 0) {
-                    hasil.data.forEach(item => {
-                        tabel.innerHTML += `
+        function hapusDessert(id) {
+            if (confirm("Hapus produk ini?")) {
+                fetch(`${baseURL}/dessert_api.php?id_produk=${id}&id_penjual=${idPenjual}&api_key=joybite123`, { method: 'DELETE' })
+                    .then(response => response.json())
+                    .then(hasil => {
+                        alert(hasil.message);
+                        muatDataDessert();
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+
+        function muatDataPesanan() {
+            fetch(`${baseURL}/pesanan_api.php?api_key=joybite123&id_penjual=${idPenjual}`)
+                .then(response => response.json())
+                .then(hasil => {
+                    const tabel = document.getElementById('tabelPesanan');
+                    tabel.innerHTML = '';
+
+                    if (hasil.status === "success" && hasil.data.length > 0) {
+                        hasil.data.forEach(item => {
+                            const details = (item.items || []).map(detail => `
+                                <div>${escapeHtml(detail.nama_produk || 'Produk')} • ${detail.jumlah} x ${rupiah(detail.harga_satuan)} = <strong>${rupiah(detail.subtotal)}</strong></div>
+                            `).join('');
+
+                            const alamat = item.alamat
+                                ? `<div style="margin-top:0.4rem;">Kirim ke ${escapeHtml(item.alamat.nama_penerima)} (${escapeHtml(item.alamat.no_hp_penerima)}) — ${escapeHtml(item.alamat.alamat_lengkap)}</div>`
+                                : '';
+
+                            const catatan = item.catatan
+                                ? `<div style="margin-top:0.4rem;">Catatan pembeli: ${escapeHtml(item.catatan)}</div>`
+                                : '';
+
+                            const alasan = item.status === 'ditolak' && item.alasan_penolakan
+                                ? `<div class="note">Alasan: ${escapeHtml(item.alasan_penolakan)}</div>`
+                                : '';
+
+                            tabel.innerHTML += `
                             <tr>
-                                <td>#${item.id}</td>
-                                <td>${item.nama_pembeli}</td>
-                                <td>Rp. ${parseInt(item.total_harga).toLocaleString('id-ID')}</td>
-                                <td><b>${item.status}</b></td>
-                                <td>${item.tanggal}</td>
-                                <td class="action-links">
-                                    <span class="link-edit" onclick="updateStatusPesanan(${item.id})">[Proses]</span>
-                                    <span class="link-delete" onclick="hapusPesanan(${item.id})">[Hapus]</span>
+                                <td>#${item.id_pesanan}<div class="js-muted js-small">${escapeHtml(item.tanggal || '')}</div></td>
+                                <td class="order-detail">
+                                    <strong>${escapeHtml(item.nama_pembeli)}</strong>
+                                    <div style="margin-top:0.4rem;">${details}</div>
+                                    ${alamat}${catatan}
+                                </td>
+                                <td><strong>${rupiah(item.total_harga)}</strong></td>
+                                <td>
+                                    <div class="order-actions">
+                                        <span class="badge ${item.status}">${item.status}</span>
+                                        ${alasan}
+                                        <select id="status-${item.id_pesanan}" onchange="toggleAlasan(${item.id_pesanan})">
+                                            <option value="pending" ${item.status === 'pending' ? 'selected' : ''}>pending</option>
+                                            <option value="diproses" ${item.status === 'diproses' ? 'selected' : ''}>diproses</option>
+                                            <option value="dikirim" ${item.status === 'dikirim' ? 'selected' : ''}>dikirim</option>
+                                            <option value="selesai" ${item.status === 'selesai' ? 'selected' : ''}>selesai</option>
+                                            <option value="ditolak" ${item.status === 'ditolak' ? 'selected' : ''}>ditolak</option>
+                                        </select>
+                                        <input type="text" id="alasan-${item.id_pesanan}" placeholder="Alasan penolakan (wajib jika ditolak)"
+                                            value="${escapeHtml(item.alasan_penolakan || '')}"
+                                            style="display:${item.status === 'ditolak' ? 'block' : 'none'};">
+                                        <button type="button" class="btn-mini" onclick="simpanStatus(${item.id_pesanan})">Simpan Status</button>
+                                    </div>
                                 </td>
                             </tr>
                         `;
-                    });
-                } else {
-                    tabel.innerHTML = `<tr><td colspan="6" style="text-align: center;">Belum ada pesanan</td></tr>`;
-                }
-            })
-            .catch(error => console.error('Error:', error));
-    }
+                        });
+                    } else {
+                        tabel.innerHTML = `<tr><td colspan="4" style="text-align: center;">Belum ada pesanan</td></tr>`;
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
 
-    function updateStatusPesanan(id) {
-        if (confirm("Ubah status pesanan ini menjadi Selesai?")) {
+        function toggleAlasan(id) {
+            const status = document.getElementById(`status-${id}`).value;
+            document.getElementById(`alasan-${id}`).style.display = status === 'ditolak' ? 'block' : 'none';
+        }
+
+        function simpanStatus(id) {
+            const status = document.getElementById(`status-${id}`).value;
+            const alasan = document.getElementById(`alasan-${id}`).value.trim();
+
+            if (status === 'ditolak' && !alasan) {
+                alert("Alasan penolakan wajib diisi.");
+                return;
+            }
+
             fetch(`${baseURL}/pesanan_api.php?api_key=joybite123`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: id, status: 'Selesai' })
+                body: JSON.stringify({
+                    id_pesanan: id,
+                    id_penjual: idPenjual,
+                    status: status,
+                    alasan_penolakan: alasan
+                })
             })
-            .then(res => res.json())
-            .then(res => { alert(res.message); muatDataPesanan(); })
-            .catch(err => console.error(err));
+                .then(res => res.json())
+                .then(res => {
+                    alert(res.message);
+                    muatDataPesanan();
+                })
+                .catch(err => console.error(err));
         }
-    }
 
-    function hapusPesanan(id) {
-        if (confirm("Yakin ingin menghapus pesanan ini?")) {
-            fetch(`${baseURL}/pesanan_api.php?id=${id}&api_key=joybite123`, { method: 'DELETE' })
-            .then(res => res.json())
-            .then(res => { alert(res.message); muatDataPesanan(); })
-            .catch(err => console.error(err));
+        function editDessert(item) {
+            document.getElementById('edit_id').value = item.id_produk;
+            document.getElementById('nama').value = item.nama_produk;
+            document.getElementById('deskripsi').value = item.deskripsi || '';
+            document.getElementById('kategori').value = item.kategori;
+            document.getElementById('harga').value = parseInt(item.harga);
+            document.getElementById('stok').value = item.stok;
+            document.getElementById('gambar').value = '';
+
+            document.getElementById('btnCancel').style.display = "block";
+            document.getElementById('formTitleText').innerText = `Ubah produk: ${item.nama_produk}`;
+            document.getElementById('hintValidasi').innerHTML = `Status validasi saat ini: <strong>${item.status_validasi}</strong>. Harga dan stok baru tidak mengubah riwayat pesanan lama.`;
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
         }
-    }
 
-    function editDessert(id, nama, harga, stok) {
-        document.getElementById('edit_id').value = id;
-        document.getElementById('nama').value = nama;
-        document.getElementById('harga').value = harga;
-        document.getElementById('stok').value = stok;
+        function batalEdit() {
+            document.getElementById('formTambah').reset();
+            document.getElementById('edit_id').value = "";
+            document.getElementById('btnCancel').style.display = "none";
+            document.getElementById('formTitleText').innerText = "Formulir tambah / ubah produk";
+            document.getElementById('hintValidasi').innerHTML = 'Produk baru akan berstatus <strong>pending</strong> sampai disetujui admin.';
+        }
 
-        document.getElementById('btnCancel').style.display = "block";
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-    }
+        document.getElementById('formTambah').addEventListener('submit', function (e) {
+            e.preventDefault();
 
-    function batalEdit() {
-        document.getElementById('formTambah').reset();
-        document.getElementById('edit_id').value = "";
-        document.getElementById('btnCancel').style.display = "none";
-    }
+            const idEdit = document.getElementById('edit_id').value;
+            const urlTarget = `${baseURL}/dessert_api.php?api_key=joybite123`;
+            const methodType = idEdit ? 'PUT' : 'POST';
 
-    document.getElementById('formTambah').addEventListener('submit', function(e) {
-        e.preventDefault(); 
+            const formData = new FormData();
+            formData.append('id_penjual', idPenjual);
+            formData.append('nama_produk', document.getElementById('nama').value);
+            formData.append('deskripsi', document.getElementById('deskripsi').value);
+            formData.append('kategori', document.getElementById('kategori').value);
+            formData.append('harga', document.getElementById('harga').value);
+            formData.append('stok', document.getElementById('stok').value);
 
-        const idEdit = document.getElementById('edit_id').value;
-        const urlTarget = `${baseURL}/dessert_api.php?api_key=joybite123`;
-        const methodType = idEdit ? 'PUT' : 'POST';
-
-        const dataKirim = {
-            id: idEdit,
-            nama_dessert: document.getElementById('nama').value,
-            harga: document.getElementById('harga').value,
-            stok: document.getElementById('stok').value
-        };
-
-        fetch(urlTarget, {
-            method: methodType,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dataKirim)
-        })
-        .then(response => response.json())
-        .then(hasil => {
-            if(hasil.status === "success") {
-                alert("Berhasil: " + hasil.message);
-                batalEdit();
-                muatDataDessert();
-            } else {
-                alert("Gagal: " + hasil.message);
+            if (idEdit) {
+                formData.append('id_produk', idEdit);
             }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert("Terjadi kesalahan jaringan.");
-        });
-    });
 
-    muatDataDessert();
-    muatDataPesanan();
+            const gambar = document.getElementById('gambar').files[0];
+            if (gambar) {
+                formData.append('gambar', gambar);
+            }
+
+            fetch(urlTarget, { method: methodType, body: formData })
+                .then(response => response.json())
+                .then(hasil => {
+                    if (hasil.status === "success") {
+                        alert(hasil.message);
+                        batalEdit();
+                        muatDataDessert();
+                    } else {
+                        alert("Gagal: " + (hasil.message || 'periksa kembali data produk'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert("Terjadi kesalahan jaringan.");
+                });
+        });
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notification-panel');
+            panel.classList.toggle('open');
+            if (panel.classList.contains('open')) {
+                muatNotifikasi();
+            }
+        }
+
+        function muatNotifikasi() {
+            fetch(`${notifURL}&id_user=${idUser}`)
+                .then(res => res.json())
+                .then(hasil => {
+                    const list = document.getElementById('notification-list');
+                    const items = hasil.data || [];
+                    document.getElementById('notif-count').innerText = hasil.unread ?? 0;
+
+                    if (!items.length) {
+                        list.innerHTML = '<p class="js-muted">Belum ada notifikasi.</p>';
+                        return;
+                    }
+
+                    list.innerHTML = items.map(notif => `
+                        <div class="notification-item ${notif.dibaca ? '' : 'unread'}">
+                            <strong>${escapeHtml(notif.judul)}</strong>
+                            <div>${escapeHtml(notif.pesan)}</div>
+                        </div>
+                    `).join('');
+                })
+                .catch(err => console.error(err));
+        }
+
+        function markNotificationsRead() {
+            fetch(notifURL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_user: idUser })
+            })
+                .then(res => res.json())
+                .then(() => {
+                    muatNotifikasi();
+                    muatDataDessert();
+                })
+                .catch(err => console.error(err));
+        }
+
+        muatDataDessert();
+        muatDataPesanan();
+        muatNotifikasi();
     </script>
 </body>
+
 </html>

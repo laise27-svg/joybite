@@ -3,21 +3,54 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Produk extends Model
 {
     protected $table = 'produk';
-    protected $primaryKey = 'id';
-    public $timestamps = false;
+
+    protected $primaryKey = 'id_produk';
 
     protected $fillable = [
+        'id_penjual',
         'nama_produk',
         'deskripsi',
-        'harga',
-        'rating',
-        'jumlah_ulasan',
         'kategori',
-        'gambar',
+        'harga',
         'stok',
+        'gambar',
+        'status_validasi',
+        'catatan_admin',
     ];
+
+    public const KATEGORI = ['Kue', 'Donat', 'Roti', 'Pastry'];
+
+    protected function casts(): array
+    {
+        return [
+            'harga' => 'decimal:2',
+            'stok' => 'integer',
+        ];
+    }
+
+    public function penjual(): BelongsTo
+    {
+        return $this->belongsTo(Penjual::class, 'id_penjual', 'id_penjual');
+    }
+
+    public function ulasan(): HasMany
+    {
+        return $this->hasMany(UlasanProduk::class, 'id_produk', 'id_produk');
+    }
+
+    public function detailPesanan(): HasMany
+    {
+        return $this->hasMany(DetailPesanan::class, 'id_produk', 'id_produk');
+    }
+
+    public function promo(): HasMany
+    {
+        return $this->hasMany(Promo::class, 'id_produk', 'id_produk');
+    }
 }

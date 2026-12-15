@@ -3,125 +3,191 @@
 namespace App\Http\Controllers\Penjual;
 
 use App\Http\Controllers\Controller;
+use App\Models\Penjual;
 use App\Models\Produk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 
 class DessertController extends Controller
 {
     /**
-     * API: Get dessert list.
+     * API: Get the product list of one seller.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $desserts = Produk::select('id', 'nama_produk as nama_dessert', 'harga', 'stok')->get();
+        $idPenjual = $request->integer('id_penjual');
 
-        if ($desserts->count() > 0) {
+        $products = Produk::withAvg('ulasan as rating_rata', 'rating')
+            ->when($idPenjual, fn ($query) => $query->where('id_penjual', $idPenjual))
+            ->orderByDesc('id_produk')
+            ->get()
+            ->map(fn (Produk $product): array => [
+                'id_produk' => $product->id_produk,
+                'nama_produk' => $product->nama_produk,
+                'nama_dessert' => $product->nama_produk,
+                'deskripsi' => $product->deskripsi,
+                'kategori' => $product->kategori,
+                'harga' => (float) $product->harga,
+                'stok' => $product->stok,
+                'gambar' => $product->gambar,
+                'status_validasi' => $product->status_validasi,
+                'catatan_admin' => $product->catatan_admin,
+                'rating' => round((float) ($product->rating_rata ?? 0), 1),
+            ])
+            ->values();
+
+        if ($products->isEmpty()) {
             return response()->json([
-                'status' => 'success',
-                'data' => $desserts,
+                'status' => 'empty',
+                'message' => 'Produk belum ada',
+                'data' => [],
             ]);
         }
 
         return response()->json([
-            'status' => 'empty',
-            'message' => 'dessert tidak ada',
+            'status' => 'success',
+            'data' => $products,
         ]);
     }
 
     /**
-     * API: Create new dessert.
+     * API: Create a new product. Always submitted as pending validation.
      */
     public function store(Request $request): JsonResponse
     {
-        $nama = $request->input('nama_dessert');
-        $harga = $request->input('harga');
-        $stok = $request->input('stok');
+        $validated = $this->validateProduct($request, true);
+        $gambar = $this->storeImage($request);
 
-        if (!empty($nama) && !empty($harga) && !empty($stok)) {
-            Produk::create([
-                'nama_produk' => $nama,
-                'harga' => $harga,
-                'stok' => $stok,
-                'deskripsi' => '',
-                'kategori' => 'Dessert',
-                'rating' => 5.0,
-                'jumlah_ulasan' => 0,
-                'gambar' => '',
-            ]);
-
-            return response()->json([
-                'status' => 'success',
-                'message' => 'dessert berhasil ditambahkan',
-            ]);
-        }
+        $product = Produk::create([
+            'id_penjual' => $validated['id_penjual'],
+            'nama_produk' => $validated['nama_produk'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'kategori' => $validated['kategori'],
+            'harga' => $validated['harga'],
+            'stok' => $validated['stok'],
+            'gambar' => $gambar,
+            'status_validasi' => 'pending',
+        ]);
 
         return response()->json([
-            'status' => 'error',
-            'message' => 'data tidak lengkap',
+            'status' => 'success',
+            'message' => 'Produk berhasil diajukan dan menunggu validasi admin',
+            'data' => $product,
         ]);
     }
 
     /**
-     * API: Update dessert.
+     * API: Update a product owned by the seller.
      */
     public function update(Request $request): JsonResponse
     {
-        $id = $request->input('id');
-        $nama = $request->input('nama_dessert');
-        $harga = $request->input('harga');
-        $stok = $request->input('stok');
+        $validated = $this->validateProduct($request, false);
 
-        if (!empty($id) && !empty($nama) && !empty($harga) && !empty($stok)) {
-            $updated = Produk::where('id', $id)->update([
-                'nama_produk' => $nama,
-                'harga' => $harga,
-                'stok' => $stok,
-            ]);
+        $product = Produk::where('id_produk', $validated['id_produk'])
+            ->where('id_penjual', $validated['id_penjual'])
+            ->first();
 
-            if ($updated) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Data dessert berhasil diperbarui!',
-                ]);
-            }
-
+        if (! $product) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Gagal memperbarui',
-            ]);
+                'message' => 'Produk tidak ditemukan atau bukan milik Anda',
+            ], 403);
         }
 
+        $gambar = $this->storeImage($request);
+
+        $product->update([
+            'nama_produk' => $validated['nama_produk'],
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'kategori' => $validated['kategori'],
+            'harga' => $validated['harga'],
+            'stok' => $validated['stok'],
+            'gambar' => $gambar ?? $product->gambar,
+        ]);
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'Data tidak lengkap!',
+            'status' => 'success',
+            'message' => 'Data produk berhasil diperbarui!',
+            'data' => $product,
         ]);
     }
 
     /**
-     * API: Delete dessert.
+     * API: Delete a product owned by the seller.
      */
     public function destroy(Request $request, $id = null): JsonResponse
     {
-        $delId = $id ?? $request->query('id') ?? $request->input('id');
+        $delId = $id ?? $request->query('id') ?? $request->input('id_produk');
+        $idPenjual = (int) ($request->input('id_penjual') ?? $request->query('id_penjual', 0));
 
-        if ($delId) {
-            $deleted = Produk::where('id', $delId)->delete();
-            if ($deleted) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Dessert berhasil dihapus!',
-                ]);
-            }
+        $product = Produk::where('id_produk', $delId)
+            ->when($idPenjual, fn ($query) => $query->where('id_penjual', $idPenjual))
+            ->first();
+
+        if (! $product) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Gagal menghapus',
-            ]);
+                'message' => 'Gagal menghapus produk',
+            ], 403);
         }
 
+        if ($product->detailPesanan()->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan. Ubah stok menjadi 0 untuk menonaktifkannya.',
+            ], 422);
+        }
+
+        $idPenjualProduk = $product->id_penjual;
+        $product->delete();
+
+        Penjual::find($idPenjualProduk)?->refreshRatingToko();
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'ID tidak ditemukan',
+            'status' => 'success',
+            'message' => 'Produk berhasil dihapus!',
         ]);
+    }
+
+    /**
+     * Validate the product payload shared by store and update.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateProduct(Request $request, bool $creating): array
+    {
+        $rules = [
+            'id_penjual' => ['required', 'integer', 'exists:penjual,id_penjual'],
+            'nama_produk' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string', 'max:2000'],
+            'kategori' => ['required', Rule::in(Produk::KATEGORI)],
+            'harga' => ['required', 'numeric', 'min:1000'],
+            'stok' => ['required', 'integer', 'min:0'],
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ];
+
+        if (! $creating) {
+            $rules['id_produk'] = ['required', 'integer', 'exists:produk,id_produk'];
+        }
+
+        return $request->validate($rules);
+    }
+
+    /**
+     * Store an uploaded product image in the public images folder.
+     */
+    private function storeImage(Request $request): ?string
+    {
+        $file = $request->file('gambar');
+
+        if (! $file instanceof UploadedFile) {
+            return null;
+        }
+
+        $file->move(public_path('images'), $file->hashName());
+
+        return $file->hashName();
     }
 }

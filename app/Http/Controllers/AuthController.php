@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -22,35 +23,41 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
-        $username = $request->input('username');
-        $password = $request->input('password');
+        $identifier = (string) ($request->input('email') ?? $request->input('username') ?? '');
+        $password = (string) $request->input('password', '');
 
-        if (empty($username) || empty($password)) {
+        if ($identifier === '' || $password === '') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Username dan password harus diisi!',
+                'message' => 'Email dan password harus diisi!',
             ]);
         }
 
-        $user = User::where('username', $username)
-            ->where('password', $password)
+        $user = User::where('email', $identifier)
+            ->orWhere('nama', $identifier)
             ->first();
 
-        if ($user) {
+        if (! $user || ! Hash::check($password, $user->password)) {
             return response()->json([
-                'status' => 'success',
-                'message' => 'Login berhasil!',
-                'data' => [
-                    'id_user' => $user->id_user,
-                    'username' => $user->username,
-                    'role' => $user->role,
-                ],
+                'status' => 'error',
+                'message' => 'Email atau password salah!',
             ]);
         }
 
+        $user->load(['pembeli', 'penjual', 'admin']);
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'Username atau password salah!',
+            'status' => 'success',
+            'message' => 'Login berhasil!',
+            'data' => [
+                'id_user' => $user->id_user,
+                'nama' => $user->nama,
+                'email' => $user->email,
+                'role' => $user->role,
+                'id_pembeli' => $user->pembeli?->id_pembeli,
+                'id_penjual' => $user->penjual?->id_penjual,
+                'nama_toko' => $user->penjual?->nama_toko,
+            ],
         ]);
     }
 }
