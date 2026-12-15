@@ -48,7 +48,7 @@
             background: var(--joy-white);
             border-radius: 18px;
             box-shadow: var(--joy-shadow);
-            padding: 1.5rem;
+            padding: 2rem;
             margin-bottom: 2.5rem;
             border: 1px solid var(--joy-border);
             overflow-x: auto;
@@ -62,30 +62,38 @@
         }
 
         th {
-            padding: 1rem;
+            padding: 0.75rem 1rem !important;
             border-bottom: 1px solid var(--joy-border);
             color: var(--joy-muted);
             font-weight: 700;
             font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
+            vertical-align: middle !important;
         }
 
         td {
-            padding: 0.9rem 1rem;
+            padding: 1rem !important;
             border-bottom: 1px solid var(--joy-border);
-            vertical-align: top;
+            vertical-align: middle !important;
             color: var(--joy-text);
             font-size: 0.95rem;
         }
+
+        /* Jarak antara header tabel dan baris pertama */
+        body.page-seller thead th { padding-bottom: 1rem !important; }
+        body.page-seller tbody tr:first-child td { padding-top: 1.25rem !important; }
 
         tr:last-child td { border-bottom: none; }
 
         .product-cell {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 1rem !important;
         }
+
+        .product-cell strong { display: block; margin-bottom: 0.25rem; }
+        .product-cell .js-small { line-height: 1.5; }
 
         .product-thumb {
             position: relative;
@@ -160,16 +168,16 @@
             box-shadow: var(--joy-shadow);
         }
 
-        .form-group {
-            margin-bottom: 1.5rem;
+        .form-container .form-group {
+            margin-bottom: 1.25rem;
         }
 
-        label {
+        .form-container label {
             display: block;
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--joy-text);
             margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--joy-text);
         }
 
         .page-seller input,
@@ -181,22 +189,83 @@
             border-radius: 10px;
             outline: none;
             font-size: 0.9rem;
+            line-height: 1.4;
             font-family: inherit;
             background: var(--joy-white);
             color: var(--joy-text);
         }
 
-        .page-seller input:focus,
-        .page-seller select:focus,
-        .page-seller textarea:focus {
-            border-color: var(--joy-amber);
-            box-shadow: var(--joy-focus-ring);
+        /* Tinggi seragam 46px untuk input/select di formulir produk */
+        .form-container input[type="text"],
+        .form-container input[type="number"],
+        .form-container select,
+        .form-container input[type="file"] {
+            height: 46px;
+            box-sizing: border-box;
+            border-radius: 10px;
+            padding: 0 0.75rem;
+        }
+
+        .form-container input:focus,
+        .form-container select:focus,
+        .form-container textarea:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.15);
+        }
+
+        /* Styling tombol pilih file */
+        .form-container input[type="file"] {
+            padding: 0.35rem 0.5rem;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .form-container input[type="file"]::file-selector-button {
+            margin-right: 0.75rem;
+            padding: 0.4rem 1rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .form-container input[type="file"]::file-selector-button:hover {
+            background: var(--joy-yellow-hover);
         }
 
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
+            gap: 1.25rem;
+        }
+
+        /* Spasi baris diatur grid, bukan margin tiap field */
+        .form-grid .form-group {
+            margin-bottom: 0;
+        }
+
+        .form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .form-footer #hintValidasi {
+            margin: 0;
+            flex: 1 1 240px;
+        }
+
+        .form-footer .button-group {
+            margin-top: 0;
         }
 
         .button-group {
@@ -324,10 +393,32 @@
 
         .order-detail strong { color: var(--joy-text); }
 
+        .order-detail .order-items {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .order-detail .order-meta {
+            margin-top: 0.5rem;
+            line-height: 1.5;
+        }
+
         .order-actions {
             display: grid;
-            gap: 0.4rem;
-            min-width: 220px;
+            gap: 0.5rem !important;
+            min-width: 200px;
+            max-width: 240px;
+        }
+
+        .order-actions .badge { justify-self: start; }
+
+        .order-actions select,
+        .order-actions input,
+        .order-actions .btn-mini {
+            width: 100%;
+            max-width: 240px;
         }
 
         .order-actions select,
@@ -407,6 +498,9 @@
             .page-seller { padding: 1rem; }
             .form-grid { grid-template-columns: 1fr; }
             .form-container { padding: 1.25rem; }
+            .card { padding: 1.25rem; }
+            th,
+            td { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
         }
     </style>
 </style>
@@ -522,13 +616,15 @@
                     </div>
                 </div>
 
-                <p id="hintValidasi" class="js-muted">
-                    Produk baru akan berstatus <strong>pending</strong> sampai disetujui admin.
-                </p>
+                <div class="form-footer">
+                    <p id="hintValidasi" class="js-muted">
+                        Produk baru akan berstatus <strong>pending</strong> sampai disetujui admin.
+                    </p>
 
-                <div class="button-group">
-                    <button type="button" class="btn-cancel" id="btnCancel" onclick="batalEdit()">Batalkan Pengisian</button>
-                    <button type="submit" class="btn-save" id="btnSubmit">Simpan Produk</button>
+                    <div class="button-group">
+                        <button type="button" class="btn-cancel" id="btnCancel" onclick="batalEdit()">Batalkan Pengisian</button>
+                        <button type="submit" class="btn-save" id="btnSubmit">Simpan Produk</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -649,11 +745,11 @@
                             `).join('');
 
                             const alamat = item.alamat
-                                ? `<div style="margin-top:0.4rem;">Kirim ke ${escapeHtml(item.alamat.nama_penerima)} (${escapeHtml(item.alamat.no_hp_penerima)}) — ${escapeHtml(item.alamat.alamat_lengkap)}</div>`
+                                ? `<div class="order-meta">Kirim ke ${escapeHtml(item.alamat.nama_penerima)} (${escapeHtml(item.alamat.no_hp_penerima)}) — ${escapeHtml(item.alamat.alamat_lengkap)}</div>`
                                 : '';
 
                             const catatan = item.catatan
-                                ? `<div style="margin-top:0.4rem;">Catatan pembeli: ${escapeHtml(item.catatan)}</div>`
+                                ? `<div class="order-meta">Catatan pembeli: ${escapeHtml(item.catatan)}</div>`
                                 : '';
 
                             const alasan = item.status === 'ditolak' && item.alasan_penolakan
@@ -665,7 +761,7 @@
                                 <td>#${item.id_pesanan}<div class="js-muted js-small">${escapeHtml(item.tanggal || '')}</div></td>
                                 <td class="order-detail">
                                     <strong>${escapeHtml(item.nama_pembeli)}</strong>
-                                    <div style="margin-top:0.4rem;">${details}</div>
+                                    <div class="order-items">${details}</div>
                                     ${alamat}${catatan}
                                 </td>
                                 <td><strong>${rupiah(item.total_harga)}</strong></td>
