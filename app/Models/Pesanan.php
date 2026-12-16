@@ -24,6 +24,9 @@ class Pesanan extends Model
         'alamat_lengkap',
         'catatan',
         'total_harga',
+        'id_promo',
+        'kode_promo',
+        'diskon_promo',
         'status',
         'alasan_penolakan',
     ];
@@ -32,6 +35,7 @@ class Pesanan extends Model
     {
         return [
             'total_harga' => 'decimal:2',
+            'diskon_promo' => 'decimal:2',
         ];
     }
 
@@ -43,6 +47,11 @@ class Pesanan extends Model
     public function penjual(): BelongsTo
     {
         return $this->belongsTo(Penjual::class, 'id_penjual', 'id_penjual');
+    }
+
+    public function promo(): BelongsTo
+    {
+        return $this->belongsTo(Promo::class, 'id_promo', 'id_promo');
     }
 
     public function alamat(): BelongsTo

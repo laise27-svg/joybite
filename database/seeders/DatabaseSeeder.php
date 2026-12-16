@@ -162,15 +162,19 @@ class DatabaseSeeder extends Seeder
                     $sellerIndex === 2 && $i === 4 => 'ditolak',
                     default => 'disetujui',
                 };
+                $productName = $productNames[$cursor % count($productNames)];
+                $productImage = $productName === 'Roti Sobek Pandan'
+                    ? 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7bTMS7WGD5YvEgD54xjkRpJakYOXVOaF5B_Wge2LkLg&s=10'
+                    : ($cursor % 2 === 0 ? 'strawberrycheesecake.jpg' : 'cromboloni.jpg');
 
                 $products[] = Produk::create([
                     'id_penjual' => $seller->id_penjual,
-                    'nama_produk' => $productNames[$cursor % count($productNames)],
+                    'nama_produk' => $productName,
                     'deskripsi' => 'Dibuat fresh setiap hari dengan bahan pilihan.',
                     'kategori' => $kategori[$cursor % count($kategori)],
                     'harga' => 12000 + (($cursor % 12) * 5000),
                     'stok' => 10 + ($cursor % 25),
-                    'gambar' => $cursor % 2 === 0 ? 'strawberrycheesecake.jpg' : 'cromboloni.jpg',
+                    'gambar' => $productImage,
                     'status_validasi' => $status,
                     'catatan_admin' => match ($status) {
                         'revisi' => 'Foto produk kurang jelas, mohon unggah ulang.',
@@ -186,7 +190,7 @@ class DatabaseSeeder extends Seeder
                 'id_penjual' => $seller->id_penjual,
                 'id_produk' => $products[count($products) - 1]->id_produk,
                 'kode' => 'HEMAT'.$seller->id_penjual,
-                'diskon' => 5000,
+                'diskon' => 5,
                 'berlaku_sampai' => Carbon::now()->addMonth()->toDateString(),
             ]);
         }

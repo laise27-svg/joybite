@@ -34,6 +34,27 @@ class Produk extends Model
         ];
     }
 
+    public function gambarUrl(): ?string
+    {
+        $gambar = $this->gambar;
+
+        if (! is_string($gambar) || $gambar === '') {
+            return null;
+        }
+
+        $scheme = parse_url($gambar, PHP_URL_SCHEME);
+
+        if (
+            filter_var($gambar, FILTER_VALIDATE_URL) !== false
+            && is_string($scheme)
+            && in_array(strtolower($scheme), ['http', 'https'], true)
+        ) {
+            return $gambar;
+        }
+
+        return asset('images/'.$gambar);
+    }
+
     public function penjual(): BelongsTo
     {
         return $this->belongsTo(Penjual::class, 'id_penjual', 'id_penjual');

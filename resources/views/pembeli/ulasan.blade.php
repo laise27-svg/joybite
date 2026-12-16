@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
     <style>
         .page-reviews * { box-sizing: border-box; }
-        .page-reviews { padding: 2rem 1.25rem 4rem; }
+        .page-reviews { margin: 0; padding: 0 1.25rem 4rem; }
+        .page-reviews .buyer-header { margin: 0 -1.25rem 2rem; }
         .container { max-width: 800px; margin: 0 auto; }
         h1 { margin: 0 0 2rem; text-align: center; letter-spacing: -0.02em; }
 
@@ -87,20 +88,6 @@
 
         .empty-note { text-align: center; color: var(--joy-muted); }
 
-        .btn-kembali {
-            background: transparent;
-            border: 1px solid var(--joy-border);
-            color: var(--joy-text);
-            margin-bottom: 1.5rem;
-            display: inline-block;
-            text-decoration: none;
-            padding: 0.55rem 1.1rem;
-            border-radius: 999px;
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-        .btn-kembali:hover { background: var(--joy-soft); color: var(--joy-amber); }
-
         @media (max-width: 560px) {
             .card { padding: 1.25rem; }
             .ulasan-item { padding: 1.25rem; }
@@ -109,8 +96,8 @@
     </style>
 </head>
 <body class="page-reviews">
+    @include('pembeli.partials.header', ['activePage' => 'reviews'])
     <div class="container">
-        <a href="{{ url('/pembeli/menu.php') }}" class="btn-kembali">Kembali ke Menu</a>
         <h1>Ulasan Produk JoyBite</h1>
 
         <div class="card">
@@ -157,6 +144,11 @@
 
         const idPembeli = parseInt(localStorage.getItem("id_pembeli") || "0", 10);
         const API_URL = "{{ url('/pembeli/ulasan_api.php?api_key=joybite123') }}";
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "{{ url('/login.html') }}";
+        }
 
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, character => ({

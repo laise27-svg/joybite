@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JoyBite - Keranjang</title>
 
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-
-        <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
 <style>
         .page-cart * { box-sizing: border-box; }
         .page-cart {
@@ -15,33 +13,6 @@
             background: var(--joy-canvas);
             color: var(--joy-text);
         }
-
-        .page-cart header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            padding: 15px 5%;
-            background: var(--joy-white);
-            border-bottom: 1px solid var(--joy-border);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .logo { font-weight: 800; color: var(--joy-amber); font-size: 24px; text-decoration: none; }
-
-        nav { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
-        nav a {
-            text-decoration: none;
-            color: var(--joy-text);
-            font-weight: 500;
-            font-size: 15px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: color 0.2s;
-        }
-        nav a:hover { color: var(--joy-amber); }
 
         .search-bar {
             background: var(--joy-soft);
@@ -60,44 +31,6 @@
             box-shadow: var(--joy-focus-ring);
         }
         .search-bar input { border: none; background: transparent; outline: none; width: 100%; font: inherit; font-size: 14px; color: var(--joy-text); }
-
-        .user-tools { display: flex; gap: 18px; align-items: center; }
-        .cart-link {
-            position: relative;
-            text-decoration: none;
-            color: var(--joy-text);
-            display: flex;
-            align-items: center;
-            padding: 6px;
-            border-radius: 50%;
-            background: var(--joy-soft);
-        }
-        .cart-badge {
-            position: absolute;
-            top: -3px;
-            right: -4px;
-            background: var(--joy-yellow);
-            color: var(--joy-text);
-            font-size: 11px;
-            font-weight: 800;
-            min-width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4px;
-        }
-        .logout-btn {
-            text-decoration: none;
-            color: var(--joy-danger);
-            display: flex;
-            align-items: center;
-            padding: 6px;
-            border-radius: 50%;
-            transition: background 0.2s;
-        }
-        .logout-btn:hover { background: var(--joy-danger-soft); }
 
         .container {
             display: flex;
@@ -327,6 +260,23 @@
         .address-option input { margin-top: 4px; accent-color: var(--joy-amber); }
         .address-option strong { display: block; font-size: 14px; }
         .address-option small { color: var(--joy-muted); line-height: 1.5; }
+        .checkout-promo-group {
+            padding: 12px;
+            border: 1px solid var(--joy-border);
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        .checkout-promo-group strong { display: block; margin-bottom: 8px; }
+        .checkout-promo-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--joy-border);
+            border-radius: 9px;
+            background: var(--joy-white);
+            color: var(--joy-text);
+            font: inherit;
+        }
+        .checkout-promo-group small { display: block; margin-top: 7px; color: var(--joy-muted); }
         .form-grid { display: grid; gap: 10px; }
         .form-grid input,
         .form-grid textarea,
@@ -398,8 +348,6 @@
         }
 
         @media (max-width: 640px) {
-            .page-cart header { flex-wrap: wrap; padding: 12px 4%; }
-            nav { gap: 16px; font-size: 14px; }
             .search-bar { display: none; }
             .cart-item { flex-wrap: wrap; gap: 16px; padding: 16px; }
             .item-img { width: 80px; height: 80px; }
@@ -414,24 +362,7 @@
 </head>
 <body class="page-cart">
 
-<header>
-    <a href="{{ url('/pembeli/menu.php') }}" class="logo">JoyBite</a>
-    <nav>
-        <a href="{{ url('/pembeli/menu.php') }}"><span class="material-symbols-outlined">home</span> Beranda</a>
-        <a href="{{ url('/pembeli/menu.php') }}"><span class="material-symbols-outlined">menu_book</span> Menu</a>
-        <a href="{{ url('/pembeli/ulasan.html') }}"><span class="material-symbols-outlined">rate_review</span> Ulasan</a>
-        <a href="{{ url('/pembeli/pesanan.php') }}"><span class="material-symbols-outlined">package_2</span> Pesanan</a>
-    </nav>
-    <div class="user-tools">
-        <a href="{{ url('/pembeli/Keranjang.php') }}" class="cart-link" title="Keranjang Belanja">
-            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">shopping_basket</span>
-            <span class="cart-badge" id="header-cart-badge">0</span>
-        </a>
-        <a href="#" onclick="logout()" title="Logout" class="logout-btn">
-            <span class="material-symbols-outlined">logout</span>
-        </a>
-    </div>
-</header>
+@include('pembeli.partials.header', ['activePage' => 'cart', 'showCartBadge' => true])
 
 <div class="container">
     <div class="main-content">
@@ -492,6 +423,11 @@
         </div>
 
         <div class="modal-section">
+            <h4>Promo toko (opsional)</h4>
+            <div id="checkout-promos"><p class="muted-note">Memuat promo...</p></div>
+        </div>
+
+        <div class="modal-section">
             <h4>Catatan untuk Penjual</h4>
             <div class="form-grid">
                 <textarea id="checkout-catatan" rows="2" placeholder="Contoh: tolong dikemas rapi"></textarea>
@@ -527,14 +463,25 @@
 
     const API_URL = "{{ url('/pembeli/cart_api.php?api_key=joybite123') }}";
     const ALAMAT_API = "{{ url('/pembeli/alamat_api.php?api_key=joybite123') }}";
+    const PROMO_API = "{{ url('/pembeli/promo_api.php?api_key=joybite123') }}";
     const CHECKOUT_API = "{{ url('/pembeli/checkout_api.php?api_key=joybite123') }}";
-    const IMAGE_BASE = "{{ asset('images') }}";
     const FALLBACK_IMAGE = "{{ asset('images/strawberrycheesecake.jpg') }}";
 
     let selectedAddressId = null;
+    let selectedPromos = {};
 
     function formatRupiah(value) {
         return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
     }
 
     async function loadCart() {
@@ -580,11 +527,11 @@
             subtotal += itemSubtotal;
             totalQty += qty;
 
-            const imgSrc = item.gambar ? `${IMAGE_BASE}/${item.gambar}` : FALLBACK_IMAGE;
+            const imgSrc = item.gambar_url || FALLBACK_IMAGE;
 
             html += `
             <div class="cart-item">
-                <img src="${imgSrc}" class="item-img" alt="${item.nama_produk}" loading="lazy">
+                <img src="${escapeHtml(imgSrc)}" class="item-img" alt="${escapeHtml(item.nama_produk)}" loading="lazy">
                 <div class="item-info">
                     <h4>${item.nama_produk}</h4>
                     <p>${item.nama_toko || 'Toko JoyBite'} • Subtotal: ${formatRupiah(itemSubtotal)}</p>
@@ -646,7 +593,7 @@
         }
 
         document.getElementById('checkoutModal').classList.add('open');
-        await loadAddresses();
+        await Promise.all([loadAddresses(), loadAvailablePromos()]);
     }
 
     function closeCheckout() {
@@ -663,6 +610,65 @@
                 container.innerHTML = '<p class="error-note">Belum ada alamat. Tambahkan alamat pertama Anda.</p>';
                 toggleAddressForm(true);
                 return;
+            }
+
+            async function loadAvailablePromos() {
+                const container = document.getElementById('checkout-promos');
+
+                try {
+                    const response = await fetch(`${PROMO_API}&id_pembeli=${idPembeli}`);
+                    const groups = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(groups.message || 'Gagal memuat promo.');
+                    }
+
+                    if (!groups.length) {
+                        container.innerHTML = '<p class="muted-note">Tidak ada promo tersedia untuk produk di keranjang.</p>';
+                        selectedPromos = {};
+                        return;
+                    }
+
+                    container.innerHTML = groups.map(group => {
+                        const promos = group.promos || [];
+                        const selectedPromoId = selectedPromos[group.id_penjual];
+
+                        if (selectedPromoId && !promos.some(promo => Number(promo.id_promo) === Number(selectedPromoId))) {
+                            delete selectedPromos[group.id_penjual];
+                        }
+
+                        const options = promos.map(promo => `
+                            <option value="${Number(promo.id_promo)}">
+                                ${escapeHtml(promo.kode)} — ${Number(promo.diskon)}% untuk ${escapeHtml(promo.nama_produk)}
+                                (hemat ${formatRupiah(promo.perkiraan_potongan)})
+                            </option>
+                        `).join('');
+
+                        return `
+                            <div class="checkout-promo-group">
+                                <strong>${escapeHtml(group.nama_toko)}</strong>
+                                <select class="checkout-promo-select" data-seller-id="${Number(group.id_penjual)}">
+                                    <option value="">Tanpa promo</option>
+                                    ${options}
+                                </select>
+                                ${promos.length ? '<small>Promo hanya berlaku untuk produk yang tercantum.</small>' : '<small>Belum ada promo yang cocok untuk produk di toko ini.</small>'}
+                            </div>
+                        `;
+                    }).join('');
+
+                    container.querySelectorAll('.checkout-promo-select').forEach(select => {
+                        select.value = selectedPromos[select.dataset.sellerId] || '';
+                        select.addEventListener('change', () => {
+                            if (select.value) {
+                                selectedPromos[select.dataset.sellerId] = Number(select.value);
+                            } else {
+                                delete selectedPromos[select.dataset.sellerId];
+                            }
+                        });
+                    });
+                } catch (err) {
+                    container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
+                }
             }
 
             selectedAddressId = addresses.find(address => address.is_utama)?.id_alamat || addresses[0].id_alamat;
@@ -735,7 +741,8 @@
                 body: JSON.stringify({
                     id_pembeli: idPembeli,
                     id_alamat: selectedAddressId,
-                    catatan: document.getElementById('checkout-catatan').value.trim()
+                    catatan: document.getElementById('checkout-catatan').value.trim(),
+                    promos: selectedPromos
                 })
             });
             const result = await response.json();

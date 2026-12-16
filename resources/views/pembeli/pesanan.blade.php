@@ -4,26 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pesanan Saya - JoyBite</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
     <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
     <style>
         .page-orders * { box-sizing: border-box; }
         .page-orders {
             margin: 0;
-            padding: 28px 5% 60px;
+            padding: 0 5% 60px;
         }
-        .page-orders a { color: inherit; }
-        .page-orders header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 26px;
-        }
-        .brand { font-weight: 800; font-size: 22px; color: var(--joy-amber); text-decoration: none; font-family: var(--joy-font-display); }
-        .header-links { display: flex; gap: 18px; align-items: center; font-size: 13px; font-weight: 600; }
-        .header-links a { text-decoration: none; }
-        .header-links a:hover { color: var(--joy-amber); }
+        .page-orders .buyer-header { margin: 0 -5% 26px; }
         h1 { font-size: 24px; margin: 0 0 18px; }
         .state-card {
             background: var(--joy-white);
@@ -98,15 +86,7 @@
     </style>
 </head>
 <body class="page-orders">
-<header>
-    <a class="brand" href="{{ url('/pembeli/menu.php') }}">JoyBite</a>
-    <nav class="header-links">
-        <a href="{{ url('/pembeli/menu.php') }}">Menu</a>
-        <a href="{{ url('/pembeli/ulasan.html') }}">Ulasan</a>
-        <a href="{{ url('/pembeli/Keranjang.php') }}">Keranjang</a>
-        <a href="#" onclick="logout()">Keluar</a>
-    </nav>
-</header>
+@include('pembeli.partials.header', ['activePage' => 'orders'])
 
 <h1>Pesanan Saya</h1>
 <div id="order-container">
@@ -168,6 +148,8 @@
 
                 const rejection = order.status === 'ditolak' && order.alasan_penolakan ? `
                     <div class="rejection"><strong>Alasan penolakan:</strong> ${escapeHtml(order.alasan_penolakan)}</div>` : '';
+                const promo = order.kode_promo ? `
+                    <div class="order-meta">Promo ${escapeHtml(order.kode_promo)} • Hemat ${rupiah(order.diskon_promo)}</div>` : '';
 
                 return `
                     <article class="order-card">
@@ -180,6 +162,7 @@
                         </div>
                         ${rejection}
                         <div class="items">${items}</div>
+                        ${promo}
                         ${address}
                         <div class="summary">
                             <span>Total</span>

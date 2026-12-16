@@ -179,7 +179,7 @@
         }
 
         .sidebar-promo {
-            margin-top: auto;
+            margin-top: 20px;
             padding: 13px;
             border: 1px solid #FDE68A;
             border-radius: 18px;
@@ -192,6 +192,20 @@
             height: 92px;
             border-radius: 12px;
             object-fit: cover;
+        }
+
+        .sidebar-promo-image-placeholder {
+            display: grid;
+            width: 100%;
+            height: 92px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--yellow-banner-bg);
+            color: var(--yellow-amber-text);
+        }
+
+        .sidebar-promo-image-placeholder .material-symbols-outlined {
+            font-size: 32px;
         }
 
         .sidebar-promo h2 {
@@ -1318,6 +1332,10 @@
                 <span class="material-symbols-outlined">menu_book</span>
                 Menu Dessert
             </a>
+            <a href="{{ route('pembeli.promo') }}" class="sidebar-link">
+                <span class="material-symbols-outlined">local_offer</span>
+                Promo
+            </a>
             <a href="{{ url('/pembeli/ulasan.html') }}" class="sidebar-link">
                 <span class="material-symbols-outlined">rate_review</span>
                 Ulasan
@@ -1343,10 +1361,21 @@
         </section>
 
         <section class="sidebar-promo">
-            <img src="{{ asset('images/cromboloni.jpg') }}" alt="Cromboloni JoyBite">
-            <h2>Manisnya hari ini</h2>
-            <p>Temukan camilan favoritmu dan tambahkan ke keranjang.</p>
-            <a href="#menu-section">Jelajahi menu</a>
+            @if ($promoBanner?->produk?->gambarUrl())
+                <img src="{{ $promoBanner->produk->gambarUrl() }}" alt="{{ $promoBanner->produk->nama_produk }}">
+            @else
+                <div class="sidebar-promo-image-placeholder" role="img" aria-label="Gambar {{ $promoBanner?->produk?->nama_produk ?? 'produk promo' }} belum tersedia">
+                    <span class="material-symbols-outlined" aria-hidden="true">bakery_dining</span>
+                </div>
+            @endif
+            @if ($promoBanner)
+                <h2>Diskon {{ (float) $promoBanner->diskon }}% di {{ $promoBanner->penjual?->nama_toko }}</h2>
+                <p>{{ $promoBanner->kode }} untuk {{ $promoBanner->produk?->nama_produk }}.</p>
+            @else
+                <h2>Promo dari toko</h2>
+                <p>Lihat promo produk yang sedang tersedia dari masing-masing toko.</p>
+            @endif
+            <a href="{{ route('pembeli.promo') }}">Lihat promo</a>
         </section>
     </aside>
 
@@ -1515,6 +1544,7 @@
         document.getElementById('hero-title').textContent = `Etalase ${PREVIEW_SELLER_NAME || 'Toko'}`;
         document.querySelector('.hero-banner p').textContent = 'Pratinjau tampilan toko dari sudut pandang pembeli.';
         document.querySelector('.sidebar-promo h2').textContent = 'Toko kamu';
+        document.querySelector('.sidebar-promo p').textContent = 'Kembali ke halaman dashboard penjual.';
         document.querySelector('.sidebar-promo a').href = "{{ url('/penjual/index.html') }}";
         document.querySelector('.sidebar-promo a').textContent = 'Kembali ke dashboard';
         document.querySelectorAll('.checkout-btn, .coupon-link').forEach(element => element.style.display = 'none');
@@ -1611,7 +1641,7 @@
 
         const cardTints = ['card-lemon', 'card-apricot', 'card-vanilla', 'card-blush'];
         container.innerHTML = items.map((item, index) => {
-            const imgSrc = item.gambar ? `{{ asset('images') }}/${encodeURIComponent(item.gambar)}` : PRODUCT_IMAGE_FALLBACK;
+            const imgSrc = item.gambar_url || PRODUCT_IMAGE_FALLBACK;
             const category = item.kategori || 'Kue';
             const rating = Number(item.rating || 0).toFixed(1);
             const price = Number(item.harga || 0);
@@ -1678,7 +1708,7 @@
         }
 
         container.innerHTML = items.map(item => {
-            const image = item.gambar ? `{{ asset('images') }}/${encodeURIComponent(item.gambar)}` : PRODUCT_IMAGE_FALLBACK;
+            const image = item.gambar_url || PRODUCT_IMAGE_FALLBACK;
             const price = Number(item.harga || 0);
             return `
                 <article class="order-item">

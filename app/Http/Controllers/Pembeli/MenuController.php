@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pembeli;
 use App\Http\Controllers\Controller;
 use App\Models\Penjual;
 use App\Models\Produk;
+use App\Models\Promo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class MenuController extends Controller
         return view('pembeli.menu', [
             'previewSellerId' => $previewSellerId ?: null,
             'previewSeller' => $previewSellerId ? Penjual::find($previewSellerId) : null,
+            'promoBanner' => $this->promoBanner($previewSellerId ?: null),
         ]);
     }
 
@@ -33,7 +35,17 @@ class MenuController extends Controller
         return view('pembeli.menu', [
             'previewSellerId' => $idPenjual,
             'previewSeller' => Penjual::with('user')->findOrFail($idPenjual),
+            'promoBanner' => $this->promoBanner($idPenjual),
         ]);
+    }
+
+    private function promoBanner(?int $idPenjual): ?Promo
+    {
+        return Promo::available()
+            ->with(['penjual:id_penjual,nama_toko', 'produk:id_produk,nama_produk,gambar'])
+            ->when($idPenjual, fn (Builder $query) => $query->where('id_penjual', $idPenjual))
+            ->orderBy('id_promo')
+            ->first();
     }
 
     /**
@@ -43,6 +55,7 @@ class MenuController extends Controller
     {
         $keyword = trim((string) ($request->input('keyword') ?? $request->query('keyword', '')));
         $kategori = (string) ($request->input('kategori') ?? $request->query('kategori', ''));
+        $isAllCategories = $kategori === '' || in_array(strtolower($kategori), ['all', 'semua'], true);
         $maxHarga = $request->input('max_harga') ?? $request->query('max_harga');
         $idPenjual = $request->input('id_penjual') ?? $request->query('id_penjual');
 
@@ -50,7 +63,7 @@ class MenuController extends Controller
             ->with('penjual')
             ->withAvg('ulasan as rating_rata', 'rating')
             ->where('status_validasi', 'disetujui')
-            ->when($kategori !== '' && strcasecmp($kategori, 'semua') !== 0, function (Builder $query) use ($kategori): void {
+            ->when(! $isAllCategories, function (Builder $query) use ($kategori): void {
                 $query->where('kategori', $kategori);
             })
             ->when(is_numeric($maxHarga), function (Builder $query) use ($maxHarga): void {
@@ -82,6 +95,7 @@ class MenuController extends Controller
                     'harga' => (float) $product->harga,
                     'stok' => $product->stok,
                     'gambar' => $product->gambar,
+                    'gambar_url' => $product->gambarUrl(),
                     'status_validasi' => $product->status_validasi,
                     'rating' => $ratingProduk,
                     'penjual' => [

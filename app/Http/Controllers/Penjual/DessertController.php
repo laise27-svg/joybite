@@ -32,6 +32,7 @@ class DessertController extends Controller
                 'harga' => (float) $product->harga,
                 'stok' => $product->stok,
                 'gambar' => $product->gambar,
+                'gambar_url' => $product->gambarUrl(),
                 'status_validasi' => $product->status_validasi,
                 'catatan_admin' => $product->catatan_admin,
                 'rating' => round((float) ($product->rating_rata ?? 0), 1),

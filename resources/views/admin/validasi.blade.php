@@ -236,8 +236,8 @@
             @else
                 @foreach ($products as $p)
                     <div class="product-card">
-                        @if ($p->gambar)
-                            <img src="{{ asset('images/'.$p->gambar) }}" alt="{{ $p->nama_produk }}" class="product-image">
+                        @if ($p->gambarUrl())
+                            <img src="{{ $p->gambarUrl() }}" alt="{{ $p->nama_produk }}" class="product-image">
                         @else
                             <div class="product-image"></div>
                         @endif

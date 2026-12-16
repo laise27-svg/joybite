@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\Pembeli;
 use App\Models\Penjual;
 use App\Models\Pesanan;
+use App\Models\Promo;
 use App\Models\Produk;
 use App\Models\UlasanProduk;
 use App\Models\User;
@@ -74,6 +75,17 @@ class JoyBiteTest extends TestCase
             'harga' => 25000,
             'stok' => 10,
             'status_validasi' => 'disetujui',
+        ], $overrides));
+    }
+
+    private function makePromo(Penjual $seller, Produk $product, array $overrides = []): Promo
+    {
+        return Promo::create(array_merge([
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $product->id_produk,
+            'kode' => 'HEMAT'.$seller->id_penjual,
+            'diskon' => 5,
+            'berlaku_sampai' => today()->addDays(5)->toDateString(),
         ], $overrides));
     }
 
@@ -200,6 +212,51 @@ class JoyBiteTest extends TestCase
         $response->assertOk()
             ->assertJsonCount(1)
             ->assertJsonPath('0.nama_produk', 'Kue Lapis');
+    }
+
+    public function test_menu_menampilkan_semua_produk_dengan_url_gambar_untuk_kartu(): void
+    {
+        $seller = $this->makeSeller();
+        $imageUrl = 'https://cdn.example.test/images/roti-sobek-pandan.jpg';
+        $this->makeProduct($seller, [
+            'nama_produk' => 'Roti Sobek Pandan',
+            'gambar' => $imageUrl,
+        ]);
+
+        $this->getJson('/pembeli/produk_api.php?api_key='.self::API_KEY.'&kategori=all')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.nama_produk', 'Roti Sobek Pandan')
+            ->assertJsonPath('0.gambar_url', $imageUrl);
+    }
+
+    public function test_cart_api_mengembalikan_url_gambar_produk(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $imageUrl = 'https://cdn.example.test/images/roti-sobek-pandan.jpg';
+        $product = $this->makeProduct($seller, ['gambar' => $imageUrl]);
+
+        Keranjang::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 1,
+        ]);
+
+        $this->getJson('/pembeli/cart_api.php?api_key='.self::API_KEY.'&id_pembeli='.$buyer->id_pembeli)
+            ->assertOk()
+            ->assertJsonPath('0.gambar_url', $imageUrl);
+    }
+
+    public function test_seller_product_list_mengembalikan_url_gambar_produk(): void
+    {
+        $seller = $this->makeSeller();
+        $imageUrl = 'https://cdn.example.test/images/roti-sobek-pandan.jpg';
+        $this->makeProduct($seller, ['gambar' => $imageUrl]);
+
+        $this->getJson('/penjual/dessert_api.php?api_key='.self::API_KEY.'&id_penjual='.$seller->id_penjual)
+            ->assertOk()
+            ->assertJsonPath('data.0.gambar_url', $imageUrl);
     }
 
     public function test_pembeli_menambah_keranjang_dan_checkout_membuat_pesanan(): void
@@ -540,5 +597,154 @@ class JoyBiteTest extends TestCase
             'id_pembeli' => $buyer->id_pembeli,
             'label_alamat' => 'Kantor',
         ]);
+    }
+
+    public function test_halaman_promo_menampilkan_promo_produk_yang_tersedia(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['nama_produk' => 'Roti Promo']);
+        $this->makePromo($seller, $product, ['kode' => 'ROTI5']);
+
+        $this->get('/pembeli/promo')
+            ->assertOk()
+            ->assertSee('ROTI5')
+            ->assertSee('Roti Promo')
+            ->assertSee('Diskon 5%')
+            ->assertSee('promo-image-placeholder')
+            ->assertDontSee('cromboloni.jpg');
+    }
+
+    public function test_menu_menampilkan_banner_promo_aktif_dan_tautan_ke_halaman_promo(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller);
+        $this->makePromo($seller, $product, ['kode' => 'ROTI5']);
+
+        $this->get('/pembeli/menu')
+            ->assertOk()
+            ->assertSee('Diskon 5% di Rere Bakery')
+            ->assertSee('ROTI5')
+            ->assertSee(route('pembeli.promo'))
+            ->assertSee('sidebar-promo-image-placeholder');
+    }
+
+    public function test_menu_menampilkan_url_gambar_produk_promo_dari_database(): void
+    {
+        $seller = $this->makeSeller();
+        $imageUrl = 'https://cdn.example.test/images/roti-sobek-pandan.jpg';
+        $product = $this->makeProduct($seller, ['gambar' => $imageUrl]);
+        $this->makePromo($seller, $product);
+
+        $this->get('/pembeli/menu')
+            ->assertOk()
+            ->assertSee($imageUrl)
+            ->assertDontSee('/images/https://');
+    }
+
+    public function test_halaman_promo_menampilkan_url_gambar_produk_dari_database(): void
+    {
+        $seller = $this->makeSeller();
+        $imageUrl = 'https://cdn.example.test/images/roti-sobek-pandan.jpg';
+        $product = $this->makeProduct($seller, ['gambar' => $imageUrl]);
+        $this->makePromo($seller, $product);
+
+        $this->get('/pembeli/promo')
+            ->assertOk()
+            ->assertSee($imageUrl)
+            ->assertDontSee('/images/https://');
+    }
+
+    public function test_halaman_promo_tetap_menggunakan_asset_lokal_untuk_nama_file_gambar(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['gambar' => 'roti-sobek-pandan.jpg']);
+        $this->makePromo($seller, $product);
+
+        $this->get('/pembeli/promo')
+            ->assertOk()
+            ->assertSee('/images/roti-sobek-pandan.jpg');
+    }
+
+    public function test_checkout_menerapkan_promo_persen_hanya_ke_produk_dan_toko_yang_dipilih(): void
+    {
+        $seller = $this->makeSeller();
+        $otherSeller = $this->makeSeller('Dina Kue', 'Dina Bakery');
+        $buyer = $this->makeBuyer();
+        $promoProduct = $this->makeProduct($seller, ['harga' => 20000]);
+        $otherStoreProduct = $this->makeProduct($seller, ['nama_produk' => 'Roti Tanpa Promo', 'harga' => 10000]);
+        $secondSellerProduct = $this->makeProduct($otherSeller, ['nama_produk' => 'Donat Toko Lain', 'harga' => 30000]);
+        $promo = $this->makePromo($seller, $promoProduct, ['kode' => 'HEMAT5']);
+        $address = $this->makeAddress($buyer);
+
+        Keranjang::create(['id_pembeli' => $buyer->id_pembeli, 'id_produk' => $promoProduct->id_produk, 'jumlah' => 2]);
+        Keranjang::create(['id_pembeli' => $buyer->id_pembeli, 'id_produk' => $otherStoreProduct->id_produk, 'jumlah' => 1]);
+        Keranjang::create(['id_pembeli' => $buyer->id_pembeli, 'id_produk' => $secondSellerProduct->id_produk, 'jumlah' => 1]);
+
+        $this->postJson('/pembeli/checkout_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_alamat' => $address->id_alamat,
+            'promos' => [$seller->id_penjual => $promo->id_promo],
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $sellerOrder = Pesanan::where('id_penjual', $seller->id_penjual)->firstOrFail();
+        $otherSellerOrder = Pesanan::where('id_penjual', $otherSeller->id_penjual)->firstOrFail();
+
+        $this->assertSame(48000.0, (float) $sellerOrder->total_harga);
+        $this->assertSame('HEMAT5', $sellerOrder->kode_promo);
+        $this->assertSame(2000.0, (float) $sellerOrder->diskon_promo);
+        $this->assertSame(30000.0, (float) $otherSellerOrder->total_harga);
+        $this->assertNull($otherSellerOrder->kode_promo);
+    }
+
+    public function test_api_promo_hanya_mengembalikan_promo_aktif_untuk_produk_di_keranjang(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $cartProduct = $this->makeProduct($seller, ['nama_produk' => 'Roti Pilihan']);
+        $otherProduct = $this->makeProduct($seller, ['nama_produk' => 'Kue Lain']);
+        $availablePromo = $this->makePromo($seller, $cartProduct, ['kode' => 'ROTI5']);
+        $this->makePromo($seller, $otherProduct, ['kode' => 'KUE5']);
+        $this->makePromo($seller, $cartProduct, [
+            'kode' => 'KEDALUWARSA',
+            'berlaku_sampai' => today()->subDay()->toDateString(),
+        ]);
+
+        Keranjang::create([
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $cartProduct->id_produk,
+            'jumlah' => 2,
+        ]);
+
+        $this->getJson('/pembeli/promo_api.php?api_key='.self::API_KEY.'&id_pembeli='.$buyer->id_pembeli)
+            ->assertOk()
+            ->assertJsonCount(1, '0.promos')
+            ->assertJsonPath('0.promos.0.id_promo', $availablePromo->id_promo)
+            ->assertJsonPath('0.promos.0.perkiraan_potongan', 2500);
+    }
+
+    public function test_checkout_menolak_promo_toko_lain_dan_tidak_mengubah_keranjang(): void
+    {
+        $seller = $this->makeSeller();
+        $otherSeller = $this->makeSeller('Dina Kue', 'Dina Bakery');
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+        $otherProduct = $this->makeProduct($otherSeller);
+        $promo = $this->makePromo($seller, $product);
+        $address = $this->makeAddress($buyer);
+
+        Keranjang::create(['id_pembeli' => $buyer->id_pembeli, 'id_produk' => $product->id_produk, 'jumlah' => 1]);
+        Keranjang::create(['id_pembeli' => $buyer->id_pembeli, 'id_produk' => $otherProduct->id_produk, 'jumlah' => 1]);
+
+        $this->postJson('/pembeli/checkout_api.php?api_key='.self::API_KEY, [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_alamat' => $address->id_alamat,
+            'promos' => [$otherSeller->id_penjual => $promo->id_promo],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('promos');
+
+        $this->assertSame(0, Pesanan::count());
+        $this->assertSame(2, Keranjang::where('id_pembeli', $buyer->id_pembeli)->count());
+        $this->assertSame(10, (int) $product->fresh()->stok);
+        $this->assertSame(10, (int) $otherProduct->fresh()->stok);
     }
 }

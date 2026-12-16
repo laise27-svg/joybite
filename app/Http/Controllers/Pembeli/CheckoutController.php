@@ -9,6 +9,7 @@ use App\Models\Keranjang;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\Produk;
+use App\Models\Promo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,8 @@ class CheckoutController extends Controller
             'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
             'id_alamat' => ['required', 'integer', 'exists:alamat_pembeli,id_alamat'],
             'catatan' => ['nullable', 'string', 'max:1000'],
+            'promos' => ['sometimes', 'array'],
+            'promos.*' => ['required', 'integer', 'distinct', 'exists:promo,id_promo'],
         ]);
 
         $alamat = AlamatPembeli::where('id_alamat', $validated['id_alamat'])
@@ -79,11 +82,51 @@ class CheckoutController extends Controller
                 $item->setRelation('produk', $produk);
             }
 
-            $created = [];
             $groups = $cart->groupBy(fn (Keranjang $item): int => $item->produk->id_penjual);
+            $selectedPromoIds = $validated['promos'] ?? [];
+            $selectedPromos = Promo::available()
+                ->whereIn('id_promo', array_values($selectedPromoIds))
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id_promo');
+
+            if ($selectedPromos->count() !== count($selectedPromoIds)) {
+                throw ValidationException::withMessages([
+                    'promos' => 'Salah satu promo sudah tidak tersedia atau sudah kedaluwarsa.',
+                ]);
+            }
+
+            foreach ($selectedPromoIds as $idPenjual => $idPromo) {
+                $sellerItems = $groups->get((int) $idPenjual);
+                $promo = $selectedPromos->get((int) $idPromo);
+
+                if (
+                    ! $sellerItems
+                    || ! $promo
+                    || (int) $promo->id_penjual !== (int) $idPenjual
+                    || ! $sellerItems->contains(fn (Keranjang $item): bool => (int) $item->id_produk === (int) $promo->id_produk)
+                ) {
+                    throw ValidationException::withMessages([
+                        'promos' => 'Promo hanya dapat digunakan untuk produk yang sesuai di toko terkait.',
+                    ]);
+                }
+            }
+
+            $created = [];
 
             foreach ($groups as $idPenjual => $items) {
-                $total = $items->sum(fn (Keranjang $item): float => (float) $item->produk->harga * $item->jumlah);
+                $subtotal = $items->sum(fn (Keranjang $item): float => (float) $item->produk->harga * $item->jumlah);
+                $promo = isset($selectedPromoIds[$idPenjual])
+                    ? $selectedPromos->get((int) $selectedPromoIds[$idPenjual])
+                    : null;
+                $discountSubtotal = $promo
+                    ? $items->filter(fn (Keranjang $item): bool => (int) $item->id_produk === (int) $promo->id_produk)
+                        ->sum(fn (Keranjang $item): float => (float) $item->produk->harga * $item->jumlah)
+                    : 0;
+                $discount = $promo
+                    ? min($discountSubtotal, round($discountSubtotal * (float) $promo->diskon / 100, 2))
+                    : 0;
+                $total = $subtotal - $discount;
 
                 $order = Pesanan::create([
                     'id_pembeli' => $validated['id_pembeli'],
@@ -95,6 +138,9 @@ class CheckoutController extends Controller
                     'alamat_lengkap' => $alamat->alamat_lengkap,
                     'catatan' => $validated['catatan'] ?? null,
                     'total_harga' => $total,
+                    'id_promo' => $promo?->id_promo,
+                    'kode_promo' => $promo?->kode,
+                    'diskon_promo' => $discount,
                     'status' => 'pending',
                 ]);
 
@@ -176,6 +222,8 @@ class CheckoutController extends Controller
             'id_pesanan' => $order->id_pesanan,
             'nama_toko' => $order->penjual?->nama_toko,
             'total_harga' => (float) $order->total_harga,
+            'kode_promo' => $order->kode_promo,
+            'diskon_promo' => (float) $order->diskon_promo,
             'status' => $order->status,
             'alasan_penolakan' => $order->alasan_penolakan,
             'catatan' => $order->catatan,

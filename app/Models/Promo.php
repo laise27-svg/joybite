@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -25,6 +26,22 @@ class Promo extends Model
             'diskon' => 'decimal:2',
             'berlaku_sampai' => 'date',
         ];
+    }
+
+    public function scopeAvailable(Builder $query): void
+    {
+        $query
+            ->whereNotNull('id_produk')
+            ->where('diskon', '>', 0)
+            ->where('diskon', '<=', 100)
+            ->where(function (Builder $query): void {
+                $query->whereNull('berlaku_sampai')
+                    ->orWhereDate('berlaku_sampai', '>=', today());
+            })
+            ->whereHas('produk', function (Builder $query): void {
+                $query->whereColumn('produk.id_penjual', 'promo.id_penjual')
+                    ->where('status_validasi', 'disetujui');
+            });
     }
 
     public function penjual(): BelongsTo

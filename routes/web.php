@@ -7,6 +7,7 @@ use App\Http\Controllers\Pembeli\AddressController;
 use App\Http\Controllers\Pembeli\CartController;
 use App\Http\Controllers\Pembeli\CheckoutController;
 use App\Http\Controllers\Pembeli\MenuController;
+use App\Http\Controllers\Pembeli\PromoController;
 use App\Http\Controllers\Pembeli\ReviewController;
 use App\Http\Controllers\Penjual\DessertController;
 use App\Http\Controllers\Penjual\NotificationController;
@@ -122,6 +123,7 @@ Route::prefix('pembeli')->group(function () {
     // Frontend Views
     Route::get('/menu', [MenuController::class, 'index'])->name('pembeli.menu');
     Route::get('/menu.php', [MenuController::class, 'index']);
+    Route::get('/promo', [PromoController::class, 'index'])->name('pembeli.promo');
 
     Route::get('/keranjang', [CartController::class, 'index'])->name('pembeli.keranjang');
     Route::get('/Keranjang.php', [CartController::class, 'index']);
@@ -137,6 +139,7 @@ Route::prefix('pembeli')->group(function () {
     // Pembeli APIs (Legacy compatibility)
     Route::middleware('api_key')->group(function () {
         Route::match(['get', 'post'], '/produk_api.php', [MenuController::class, 'apiGetOrSearch']);
+        Route::get('/promo_api.php', [PromoController::class, 'apiAvailable']);
 
         Route::get('/cart_api.php', [CartController::class, 'apiGet']);
         Route::post('/cart_api.php', [CartController::class, 'apiStore']);

@@ -44,6 +44,7 @@ class CartController extends Controller
                     'nama_toko' => $item->produk?->penjual?->nama_toko,
                     'harga' => $harga,
                     'gambar' => $item->produk?->gambar,
+                    'gambar_url' => $item->produk?->gambarUrl(),
                     'jumlah' => $item->jumlah,
                     'subtotal' => $harga * $item->jumlah,
                 ];

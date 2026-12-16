@@ -648,7 +648,6 @@
         }
 
         const baseURL = "{{ url('/penjual') }}";
-        const imageBase = "{{ asset('images') }}";
         const notifURL = `${baseURL}/notifikasi_api.php?api_key=joybite123`;
         const produkMap = {};
 
@@ -683,8 +682,8 @@
                             const catatan = item.catatan_admin
                                 ? `<div class="note">Catatan admin: ${escapeHtml(item.catatan_admin)}</div>`
                                 : '';
-                            const foto = item.gambar
-                                ? `<img src="${imageBase}/${encodeURIComponent(item.gambar)}" alt="Foto ${escapeHtml(item.nama_produk)}" loading="lazy" onerror="this.remove()">`
+                            const foto = item.gambar_url
+                                ? `<img src="${escapeHtml(item.gambar_url)}" alt="Foto ${escapeHtml(item.nama_produk)}" loading="lazy" onerror="this.remove()">`
                                 : '';
                             tabel.innerHTML += `
                             <tr>
@@ -752,6 +751,10 @@
                                 ? `<div class="order-meta">Catatan pembeli: ${escapeHtml(item.catatan)}</div>`
                                 : '';
 
+                            const promo = item.kode_promo
+                                ? `<div class="order-meta">Promo ${escapeHtml(item.kode_promo)} • Potongan ${rupiah(item.diskon_promo)}</div>`
+                                : '';
+
                             const alasan = item.status === 'ditolak' && item.alasan_penolakan
                                 ? `<div class="note">Alasan: ${escapeHtml(item.alasan_penolakan)}</div>`
                                 : '';
@@ -762,7 +765,7 @@
                                 <td class="order-detail">
                                     <strong>${escapeHtml(item.nama_pembeli)}</strong>
                                     <div class="order-items">${details}</div>
-                                    ${alamat}${catatan}
+                                    ${promo}${alamat}${catatan}
                                 </td>
                                 <td><strong>${rupiah(item.total_harga)}</strong></td>
                                 <td>

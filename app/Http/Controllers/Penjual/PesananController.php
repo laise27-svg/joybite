@@ -27,6 +27,8 @@ class PesananController extends Controller
                 'nama_pembeli' => $order->pembeli?->user?->nama ?? 'Pembeli',
                 'no_hp_pembeli' => $order->pembeli?->user?->no_hp,
                 'total_harga' => (float) $order->total_harga,
+                'kode_promo' => $order->kode_promo,
+                'diskon_promo' => (float) $order->diskon_promo,
                 'status' => $order->status,
                 'alasan_penolakan' => $order->alasan_penolakan,
                 'catatan' => $order->catatan,
