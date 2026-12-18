@@ -66,6 +66,14 @@ class DatabaseSeeder extends Seeder
             'Apple Turnover', 'Kue Putri Salju', 'Donat Blueberry', 'Roti Coklat',
             'Choux Cream', 'Donat Red Velvet', 'Roti Pisang', 'Mille Feuille',
         ];
+        $productImages = [
+            'Mille Feuille' => 'produk/mille-feuille.jpg',
+            'Roti Pisang' => 'produk/roti-pisang.jpg',
+            'Donat Red Velvet' => 'produk/donat-red-velvet.jpg',
+            'Choux Cream' => 'produk/choux-cream.jpg',
+            'Roti Coklat' => 'produk/roti-coklat.jpg',
+            'Donat Blueberry' => 'produk/donat-blueberry.jpg',
+        ];
 
         $addressLabels = ['Rumah', 'Kantor', 'Hadiah'];
 
@@ -163,9 +171,8 @@ class DatabaseSeeder extends Seeder
                     default => 'disetujui',
                 };
                 $productName = $productNames[$cursor % count($productNames)];
-                $productImage = $productName === 'Roti Sobek Pandan'
-                    ? 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7bTMS7WGD5YvEgD54xjkRpJakYOXVOaF5B_Wge2LkLg&s=10'
-                    : ($cursor % 2 === 0 ? 'strawberrycheesecake.jpg' : 'cromboloni.jpg');
+                $productImage = $productImages[$productName]
+                    ?? ($cursor % 2 === 0 ? 'strawberrycheesecake.jpg' : 'cromboloni.jpg');
 
                 $products[] = Produk::create([
                     'id_penjual' => $seller->id_penjual,

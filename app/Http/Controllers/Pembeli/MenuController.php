@@ -14,6 +14,38 @@ use Illuminate\View\View;
 class MenuController extends Controller
 {
     /**
+     * Display approved product details for buyers.
+     */
+    public function show(int $id): View
+    {
+        $product = Produk::query()
+            ->with([
+                'penjual',
+                'promo' => function ($query): void {
+                    $query->available()
+                        ->orderByDesc('id_promo');
+                },
+                'ulasan' => function ($query): void {
+                    $query->with('pembeli.user')->latest();
+                },
+            ])
+            ->withAvg('ulasan', 'rating')
+            ->withCount('ulasan')
+            ->where('status_validasi', 'disetujui')
+            ->findOrFail($id);
+
+        $averageRating = $product->ulasan_avg_rating !== null
+            ? round((float) $product->ulasan_avg_rating, 1)
+            : 0.0;
+
+        return view('pembeli.detail_produk', [
+            'product' => $product,
+            'activePromo' => $product->promo->first(),
+            'averageRating' => $averageRating,
+        ]);
+    }
+
+    /**
      * Display buyer menu page, optionally scoped to one store preview.
      */
     public function index(Request $request): View

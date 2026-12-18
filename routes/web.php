@@ -159,7 +159,12 @@ Route::prefix('pembeli')->group(function () {
         Route::put('/ulasan_api.php', [ReviewController::class, 'apiUpdate']);
         Route::delete('/ulasan_api.php', [ReviewController::class, 'apiDestroy']);
     });
+
 });
+
+// Buyer product detail and cart actions
+Route::get('/produk/{id}', [MenuController::class, 'show'])->name('produk.detail');
+Route::post('/keranjang', [CartController::class, 'apiStore'])->name('keranjang.store');
 
 // ==========================================
 // STORE PREVIEW (Penjual melihat etalase)

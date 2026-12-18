@@ -589,15 +589,15 @@
         }
 
         .category-donut {
-            --category-image: linear-gradient(135deg, #D78959, #7D4632);
+            --category-image: url('{{ asset('images/produk/donat-red-velvet.jpg') }}');
         }
 
         .category-bread {
-            --category-image: linear-gradient(135deg, #D7A66A, #75523A);
+            --category-image: url('{{ asset('images/produk/roti-pisang.jpg') }}');
         }
 
         .category-pastry {
-            --category-image: url('{{ asset('images/cromboloni.jpg') }}');
+            --category-image: url('{{ asset('images/produk/mille-feuille.jpg') }}');
         }
 
         .menu-grid {
@@ -1312,6 +1312,7 @@
             }
         }
     </style>
+    //hai
 </head>
 <body class="page-menu">
 
@@ -1662,10 +1663,10 @@
                         ${rating}
                     </span>
                 </div>
-                <div class="product-image-wrap">
+                <a class="product-image-wrap" href="/produk/${item.id_produk}" aria-label="Lihat detail ${escapeHtml(item.nama_produk)}">
                     <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.nama_produk)}" loading="lazy">
-                </div>
-                <h3>${escapeHtml(item.nama_produk)}</h3>
+                </a>
+                <h3><a href="/produk/${item.id_produk}" style="text-decoration:none;">${escapeHtml(item.nama_produk)}</a></h3>
                 <p class="product-description">${escapeHtml(item.deskripsi || 'Dessert pilihan JoyBite.')}</p>
                 <p class="product-description" style="min-height:0;margin-bottom:8px;color:var(--yellow-amber-text);">${escapeHtml(seller)} • stok ${stock}</p>
                 <div class="card-footer">

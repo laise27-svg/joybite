@@ -45,6 +45,12 @@ class AuthController extends Controller
         }
 
         $user->load(['pembeli', 'penjual', 'admin']);
+        $request->session()->put([
+            'id_user' => $user->id_user,
+            'role' => $user->role,
+            'id_pembeli' => $user->pembeli?->id_pembeli,
+            'id_penjual' => $user->penjual?->id_penjual,
+        ]);
 
         return response()->json([
             'status' => 'success',
