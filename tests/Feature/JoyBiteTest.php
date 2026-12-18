@@ -171,6 +171,53 @@ class JoyBiteTest extends TestCase
         ]);
     }
 
+    public function test_penjual_mengedit_produk_mengembalikan_status_ke_pending(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, [
+            'status_validasi' => 'disetujui',
+            'catatan_admin' => 'Catatan lama',
+        ]);
+
+        $this->put('/penjual/dessert_api.php?api_key='.self::API_KEY, [
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $product->id_produk,
+            'nama_produk' => 'Strawberry Cheesecake Baru',
+            'deskripsi' => 'Resep diperbarui.',
+            'kategori' => 'Kue',
+            'harga' => 30000,
+            'stok' => 4,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $product->refresh();
+
+        $this->assertSame('pending', $product->status_validasi);
+        $this->assertNull($product->catatan_admin);
+        $this->assertSame(30000.0, (float) $product->harga);
+    }
+
+    public function test_penjual_mengedit_produk_lewat_method_spoofing_post(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['status_validasi' => 'disetujui']);
+
+        $this->post('/penjual/dessert_api.php?api_key='.self::API_KEY, [
+            '_method' => 'PUT',
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $product->id_produk,
+            'nama_produk' => 'Donat Baru',
+            'deskripsi' => 'Donat empuk.',
+            'kategori' => 'Donat',
+            'harga' => 18000,
+            'stok' => 7,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $product->refresh();
+
+        $this->assertSame('Donat Baru', $product->nama_produk);
+        $this->assertSame('pending', $product->status_validasi);
+    }
+
     public function test_admin_validasi_produk_dan_membuat_notifikasi(): void
     {
         $seller = $this->makeSeller();

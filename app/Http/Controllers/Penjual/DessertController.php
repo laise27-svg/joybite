@@ -106,11 +106,13 @@ class DessertController extends Controller
             'harga' => $validated['harga'],
             'stok' => $validated['stok'],
             'gambar' => $gambar ?? $product->gambar,
+            'status_validasi' => 'pending',
+            'catatan_admin' => null,
         ]);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Data produk berhasil diperbarui!',
+            'message' => 'Data produk berhasil diperbarui dan menunggu validasi ulang admin!',
             'data' => $product,
         ]);
     }

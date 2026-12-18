@@ -668,7 +668,7 @@
         }
 
         function muatDataDessert() {
-            fetch(`${baseURL}/dessert_api.php?api_key=joybite123&id_penjual=${idPenjual}`)
+            fetch(`${baseURL}/dessert_api.php?api_key=joybite123&id_penjual=${idPenjual}`, { cache: 'no-store' })
                 .then(response => response.json())
                 .then(hasil => {
                     const tabel = document.getElementById('tabelDessert');
@@ -855,7 +855,6 @@
 
             const idEdit = document.getElementById('edit_id').value;
             const urlTarget = `${baseURL}/dessert_api.php?api_key=joybite123`;
-            const methodType = idEdit ? 'PUT' : 'POST';
 
             const formData = new FormData();
             formData.append('id_penjual', idPenjual);
@@ -867,6 +866,9 @@
 
             if (idEdit) {
                 formData.append('id_produk', idEdit);
+                // PHP tidak mem-parsing body multipart pada request PUT.
+                // Kirim POST + method spoofing agar Laravel memakai route PUT.
+                formData.append('_method', 'PUT');
             }
 
             const gambar = document.getElementById('gambar').files[0];
@@ -874,7 +876,7 @@
                 formData.append('gambar', gambar);
             }
 
-            fetch(urlTarget, { method: methodType, body: formData })
+            fetch(urlTarget, { method: 'POST', body: formData })
                 .then(response => response.json())
                 .then(hasil => {
                     if (hasil.status === "success") {
@@ -882,7 +884,10 @@
                         batalEdit();
                         muatDataDessert();
                     } else {
-                        alert("Gagal: " + (hasil.message || 'periksa kembali data produk'));
+                        const detail = hasil.errors
+                            ? Object.values(hasil.errors).flat().join(' ')
+                            : (hasil.message || 'periksa kembali data produk');
+                        alert("Gagal: " + detail);
                     }
                 })
                 .catch(error => {
@@ -939,6 +944,14 @@
         muatDataDessert();
         muatDataPesanan();
         muatNotifikasi();
+
+        // Status validasi berubah dari sisi admin: segarkan tanpa perlu reload halaman.
+        setInterval(muatDataDessert, 30000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                muatDataDessert();
+            }
+        });
     </script>
 </body>
 
