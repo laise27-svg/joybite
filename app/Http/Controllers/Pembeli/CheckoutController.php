@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pembeli;
 use App\Http\Controllers\Controller;
 use App\Models\AlamatPembeli;
 use App\Models\DetailPesanan;
+use App\Models\KampanyePromo;
 use App\Models\Keranjang;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
@@ -37,6 +38,7 @@ class CheckoutController extends Controller
             'catatan' => ['nullable', 'string', 'max:1000'],
             'promos' => ['sometimes', 'array'],
             'promos.*' => ['required', 'integer', 'distinct', 'exists:promo,id_promo'],
+            'id_kampanye_promo' => ['nullable', 'integer', 'exists:kampanye_promo,id_kampanye_promo'],
         ]);
 
         $alamat = AlamatPembeli::where('id_alamat', $validated['id_alamat'])
@@ -96,6 +98,21 @@ class CheckoutController extends Controller
                 ]);
             }
 
+            $campaign = null;
+
+            if (! empty($validated['id_kampanye_promo'])) {
+                $campaign = KampanyePromo::available()
+                    ->whereKey($validated['id_kampanye_promo'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $campaign) {
+                    throw ValidationException::withMessages([
+                        'id_kampanye_promo' => 'Kampanye promo sudah tidak tersedia atau sudah kedaluwarsa.',
+                    ]);
+                }
+            }
+
             foreach ($selectedPromoIds as $idPenjual => $idPromo) {
                 $sellerItems = $groups->get((int) $idPenjual);
                 $promo = $selectedPromos->get((int) $idPromo);
@@ -126,7 +143,10 @@ class CheckoutController extends Controller
                 $discount = $promo
                     ? min($discountSubtotal, round($discountSubtotal * (float) $promo->diskon / 100, 2))
                     : 0;
-                $total = $subtotal - $discount;
+                $campaignDiscount = $campaign
+                    ? min($subtotal - $discount, round($subtotal * (float) $campaign->diskon / 100, 2))
+                    : 0;
+                $total = $subtotal - $discount - $campaignDiscount;
 
                 $order = Pesanan::create([
                     'id_pembeli' => $validated['id_pembeli'],
@@ -141,6 +161,9 @@ class CheckoutController extends Controller
                     'id_promo' => $promo?->id_promo,
                     'kode_promo' => $promo?->kode,
                     'diskon_promo' => $discount,
+                    'id_kampanye_promo' => $campaign?->id_kampanye_promo,
+                    'kode_kampanye_promo' => $campaign?->kode,
+                    'diskon_kampanye' => $campaignDiscount,
                     'status' => 'pending',
                 ]);
 
@@ -224,6 +247,8 @@ class CheckoutController extends Controller
             'total_harga' => (float) $order->total_harga,
             'kode_promo' => $order->kode_promo,
             'diskon_promo' => (float) $order->diskon_promo,
+            'kode_kampanye_promo' => $order->kode_kampanye_promo,
+            'diskon_kampanye' => (float) $order->diskon_kampanye,
             'status' => $order->status,
             'alasan_penolakan' => $order->alasan_penolakan,
             'catatan' => $order->catatan,

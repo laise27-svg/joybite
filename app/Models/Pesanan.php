@@ -27,6 +27,9 @@ class Pesanan extends Model
         'id_promo',
         'kode_promo',
         'diskon_promo',
+        'id_kampanye_promo',
+        'kode_kampanye_promo',
+        'diskon_kampanye',
         'status',
         'alasan_penolakan',
     ];
@@ -36,6 +39,7 @@ class Pesanan extends Model
         return [
             'total_harga' => 'decimal:2',
             'diskon_promo' => 'decimal:2',
+            'diskon_kampanye' => 'decimal:2',
         ];
     }
 
@@ -52,6 +56,11 @@ class Pesanan extends Model
     public function promo(): BelongsTo
     {
         return $this->belongsTo(Promo::class, 'id_promo', 'id_promo');
+    }
+
+    public function kampanyePromo(): BelongsTo
+    {
+        return $this->belongsTo(KampanyePromo::class, 'id_kampanye_promo', 'id_kampanye_promo');
     }
 
     public function alamat(): BelongsTo

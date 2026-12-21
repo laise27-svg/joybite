@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JoyBite - Validasi Produk</title>
         <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-transitions.css') }}">
 <style>* {
             box-sizing: border-box;
         }
@@ -100,11 +101,93 @@
             color: var(--joy-muted);
         }
 
+        .validation-toolbar { margin-bottom: 24px; }
+
+        .search-form {
+            display: flex;
+            max-width: 620px;
+            gap: 10px;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 14px;
+            border: 1px solid var(--joy-border);
+            border-radius: 10px;
+            background: var(--joy-white);
+            color: var(--joy-text);
+            font: inherit;
+        }
+
+        .search-form input:focus { outline: 2px solid var(--joy-amber); }
+
+        .btn-search,
+        .btn-approve-all {
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 16px;
+            display: inline-flex;
+            align-items: center;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .btn-search {
+            background: var(--joy-soft);
+            color: var(--joy-amber);
+        }
+
+        .btn-approve-all {
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+        }
+
+        .btn-approve-all:hover { background: var(--joy-yellow-hover); }
+
+        .success-note {
+            margin: 0 0 20px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: var(--joy-success-soft);
+            color: var(--joy-success);
+        }
+
+        .store-group { margin-bottom: 34px; }
+
+        .store-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--joy-border);
+        }
+
+        .store-actions {
+            display: grid;
+            justify-items: end;
+            gap: 8px;
+        }
+
+        .store-heading h2 {
+            margin: 0;
+            color: var(--joy-text);
+            font-size: 20px;
+        }
+
+        .store-owner,
+        .store-product-count { color: var(--joy-muted); font-size: 13px; }
+
         .product-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
             gap: 25px;
-            margin-bottom: 50px;
+            margin-bottom: 0;
         }
 
         .product-card {
@@ -131,8 +214,6 @@
         }
 
         .product-card h3 { margin: 10px 0 5px 0; font-size: 18px; color: var(--joy-text); }
-
-        .store-name { font-size: 13px; color: var(--joy-muted); margin-bottom: 8px; }
 
         .meta-row {
             display: flex;
@@ -204,6 +285,10 @@
             body { flex-direction: column; }
             .sidebar { position: static; width: 100%; min-height: auto; }
             .main-content { margin-left: 0; width: 100%; padding: 20px; }
+            .search-form { max-width: none; flex-wrap: wrap; }
+            .search-form input { flex-basis: 100%; }
+            .store-heading { align-items: flex-start; flex-direction: column; }
+            .store-actions { justify-items: start; }
         }
     </style>
 </head>
@@ -214,6 +299,8 @@
         <nav class="nav-menu" aria-label="Navigasi admin">
             <a class="nav-item" href="{{ url('/admin/user_admin.php') }}">Manajemen User</a>
             <a class="nav-item active" href="{{ url('/admin/validasi.php') }}" aria-current="page">Validasi Produk</a>
+            <a class="nav-item" href="{{ route('admin.promos') }}">Promo Umum</a>
+            <a class="nav-item" href="{{ route('admin.banners') }}">Banner</a>
             <button type="button" class="nav-item nav-logout" onclick="logout()">Logout</button>
         </nav>
     </aside>
@@ -221,8 +308,14 @@
     <main class="main-content">
         <header>
             <h1>Validasi Produk</h1>
-            <span class="empty-note">{{ $products->count() }} produk terdaftar</span>
+            <span class="empty-note">
+                {{ $searchQuery !== '' ? $products->count().' produk ditemukan' : $products->count().' produk terdaftar' }}
+            </span>
         </header>
+
+        @if (session('status'))
+            <div class="success-note" role="status">{{ session('status') }}</div>
+        @endif
 
         <div class="criteria">
             Admin hanya memvalidasi kelengkapan data dan kesesuaian gambar dengan nama/kategori produk.
@@ -230,54 +323,111 @@
             serta foto produk sesuai kategori.
         </div>
 
-        <section class="product-grid">
-            @if ($products->isEmpty())
-                <p class="empty-note">Belum ada produk yang diajukan penjual.</p>
-            @else
-                @foreach ($products as $p)
-                    <div class="product-card">
-                        @if ($p->gambarUrl())
-                            <img src="{{ $p->gambarUrl() }}" alt="{{ $p->nama_produk }}" class="product-image">
-                        @else
-                            <div class="product-image"></div>
-                        @endif
-                        <h3>{{ $p->nama_produk }}</h3>
-                        <div class="store-name">{{ $p->penjual?->nama_toko }} • {{ $p->penjual?->user?->nama }}</div>
+        <div class="validation-toolbar">
+            <form class="search-form" action="{{ route('admin.validasi') }}" method="GET">
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ $searchQuery }}"
+                    placeholder="Cari nama produk, toko, penjual, atau kategori"
+                    aria-label="Cari produk, toko, penjual, atau kategori"
+                >
+                <button class="btn-search" type="submit">Cari</button>
+                @if ($searchQuery !== '')
+                    <a class="btn-search" href="{{ route('admin.validasi') }}">Reset</a>
+                @endif
+            </form>
+        </div>
 
-                        <div class="meta-row">
-                            <span class="status-badge {{ $p->status_validasi }}">{{ $p->status_validasi }}</span>
-                            <span>{{ $p->kategori }}</span>
-                            <span>Rp {{ number_format((float) $p->harga, 0, ',', '.') }}</span>
-                            <span>Stok {{ $p->stok }}</span>
+        @if ($products->isEmpty())
+            <p class="empty-note">
+                {{ $searchQuery !== '' ? 'Tidak ada produk yang cocok dengan pencarian.' : 'Belum ada produk yang diajukan penjual.' }}
+            </p>
+        @else
+            @foreach ($productGroups as $storeProducts)
+                @php($store = $storeProducts->first()->penjual)
+                @php($storePendingCount = $store ? (int) $pendingCountsByStore->get($store->id_penjual, 0) : 0)
+                <section class="store-group">
+                    <div class="store-heading">
+                        <div>
+                            <h2>{{ $store?->nama_toko ?? 'Toko tidak diketahui' }}</h2>
+                            @if ($store?->user?->nama)
+                                <span class="store-owner">Pemilik: {{ $store->user->nama }}</span>
+                            @endif
                         </div>
-
-                        <p class="desc">{{ $p->deskripsi ?: 'Deskripsi belum diisi penjual.' }}</p>
-
-                        <form class="validation-form" action="{{ url('/admin/validasi.php') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="id_produk" value="{{ $p->id_produk }}">
-
-                            <select name="status_validasi" required>
-                                @foreach ($statusOptions as $status)
-                                    <option value="{{ $status }}" @selected($p->status_validasi === $status)>{{ $status }}</option>
-                                @endforeach
-                            </select>
-
-                            <textarea name="catatan_admin" rows="2" placeholder="Catatan revisi/keputusan untuk penjual">{{ $p->catatan_admin }}</textarea>
-
-                            <button type="submit" class="btn-save">Simpan Keputusan</button>
-                        </form>
+                        <div class="store-actions">
+                            <span class="store-product-count">{{ $storeProducts->count() }} produk ditampilkan</span>
+                            @if ($store)
+                                <form
+                                    action="{{ route('admin.validasi.approve-store') }}"
+                                    method="POST"
+                                    data-pending-count="{{ $storePendingCount }}"
+                                    data-store-name="{{ $store->nama_toko }}"
+                                    onsubmit="return confirm('Setujui semua ' + this.dataset.pendingCount + ' produk pending/revisi dari toko ' + this.dataset.storeName + '?')"
+                                >
+                                    @csrf
+                                    <input type="hidden" name="id_penjual" value="{{ $store->id_penjual }}">
+                                    <button class="btn-approve-all" type="submit" @disabled($storePendingCount === 0)>
+                                        Setujui semua di toko ini ({{ $storePendingCount }})
+                                    </button>
+                                </form>
+                                @if ($storePendingCount === 0)
+                                    <span class="store-product-count">Tidak ada produk pending/revisi. Perubahan dropdown belum disimpan tidak dihitung.</span>
+                                @else
+                                    <span class="store-product-count">Mencakup semua produk pending/revisi di toko ini.</span>
+                                @endif
+                            @endif
+                        </div>
                     </div>
-                @endforeach
-            @endif
-        </section>
+
+                    <div class="product-grid">
+                        @foreach ($storeProducts as $p)
+                            <div class="product-card">
+                                @if ($p->gambarUrl())
+                                    <img src="{{ $p->gambarUrl() }}" alt="{{ $p->nama_produk }}" class="product-image">
+                                @else
+                                    <div class="product-image"></div>
+                                @endif
+                                <h3>{{ $p->nama_produk }}</h3>
+
+                                <div class="meta-row">
+                                    <span class="status-badge {{ $p->status_validasi }}">{{ $p->status_validasi }}</span>
+                                    <span>{{ $p->kategori }}</span>
+                                    <span>Rp {{ number_format((float) $p->harga, 0, ',', '.') }}</span>
+                                    <span>Stok {{ $p->stok }}</span>
+                                </div>
+
+                                <p class="desc">{{ $p->deskripsi ?: 'Deskripsi belum diisi penjual.' }}</p>
+
+                                <form class="validation-form" action="{{ url('/admin/validasi.php') }}" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="id_produk" value="{{ $p->id_produk }}">
+
+                                    <select name="status_validasi" required>
+                                        @foreach ($statusOptions as $status)
+                                            <option value="{{ $status }}" @selected($p->status_validasi === $status)>{{ $status }}</option>
+                                        @endforeach
+                                    </select>
+
+                                    <textarea name="catatan_admin" rows="2" placeholder="Catatan revisi/keputusan untuk penjual">{{ $p->catatan_admin }}</textarea>
+
+                                    <button type="submit" class="btn-save">Simpan Keputusan</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
+        @endif
     </main>
+
+    <form id="admin-logout-form" action="{{ route('logout') }}" method="POST" hidden>@csrf</form>
 
     <script>
         function logout() {
             if (confirm("Apakah Anda yakin ingin keluar?")) {
                 localStorage.clear();
-                window.location.href = "{{ url('/login.html') }}";
+                document.getElementById('admin-logout-form').submit();
             }
         }
 

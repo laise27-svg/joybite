@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pembeli;
 
 use App\Http\Controllers\Controller;
+use App\Models\Banner;
 use App\Models\Penjual;
 use App\Models\Produk;
 use App\Models\Promo;
@@ -56,6 +57,9 @@ class MenuController extends Controller
             'previewSellerId' => $previewSellerId ?: null,
             'previewSeller' => $previewSellerId ? Penjual::find($previewSellerId) : null,
             'promoBanner' => $this->promoBanner($previewSellerId ?: null),
+            'banners' => $previewSellerId
+                ? collect()
+                : Banner::available()->orderBy('urutan')->orderBy('id_banner')->get(),
         ]);
     }
 
@@ -68,6 +72,7 @@ class MenuController extends Controller
             'previewSellerId' => $idPenjual,
             'previewSeller' => Penjual::with('user')->findOrFail($idPenjual),
             'promoBanner' => $this->promoBanner($idPenjual),
+            'banners' => collect(),
         ]);
     }
 

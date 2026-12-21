@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JoyBite - Manajemen User</title>
         <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-transitions.css') }}">
 <style>* {
             box-sizing: border-box;
         }
@@ -205,6 +206,8 @@
         <nav class="nav-menu" aria-label="Navigasi admin">
             <a class="nav-item active" href="{{ url('/admin/user_admin.php') }}" aria-current="page">Manajemen User</a>
             <a class="nav-item" href="{{ url('/admin/validasi.php') }}">Validasi Produk</a>
+            <a class="nav-item" href="{{ route('admin.promos') }}">Promo Umum</a>
+            <a class="nav-item" href="{{ route('admin.banners') }}">Banner</a>
             <button type="button" class="nav-item nav-logout" onclick="logout()">Logout</button>
         </nav>
     </aside>
@@ -281,6 +284,8 @@
             </table>
         </div>
     </main>
+
+    <form id="admin-logout-form" action="{{ route('logout') }}" method="POST" hidden>@csrf</form>
 
     <div id="userModal" class="modal">
         <div class="modal-content">
@@ -368,7 +373,7 @@
         function logout() {
             if (confirm("Apakah Anda yakin ingin keluar?")) {
                 localStorage.clear();
-                window.location.href = "{{ url('/login.html') }}";
+                document.getElementById('admin-logout-form').submit();
             }
         }
 

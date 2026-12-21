@@ -420,6 +420,57 @@
             background: linear-gradient(130deg, #FFF2B2 0%, #FFE57F 100%);
         }
 
+        .marketplace-banners {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .marketplace-banner {
+            position: relative;
+            display: flex;
+            min-height: 126px;
+            align-items: end;
+            overflow: hidden;
+            padding: 16px;
+            border-radius: 17px;
+            background: #E8D9B0;
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+
+        .marketplace-banner::before {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(35, 31, 32, 0.02), rgba(35, 31, 32, 0.76));
+            content: '';
+        }
+
+        .marketplace-banner img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .marketplace-banner-copy {
+            position: relative;
+            z-index: 1;
+        }
+
+        .marketplace-banner-copy strong {
+            display: block;
+            font-size: 15px;
+        }
+
+        .marketplace-banner-copy span {
+            display: block;
+            margin-top: 4px;
+            font-size: 11px;
+        }
+
         .hero-copy {
             position: relative;
             z-index: 1;
@@ -1420,6 +1471,22 @@
             </div>
             <img class="hero-image" src="{{ asset('images/strawberrycheesecake.jpg') }}" alt="Strawberry cheesecake JoyBite">
         </section>
+
+        @if ($banners->isNotEmpty())
+            <section class="marketplace-banners" aria-label="Banner promo JoyBite">
+                @foreach ($banners as $banner)
+                    <a class="marketplace-banner" href="{{ $banner->link_url ?: route('pembeli.promo') }}">
+                        <img src="{{ $banner->gambarUrl() }}" alt="" loading="lazy">
+                        <span class="marketplace-banner-copy">
+                            <strong>{{ $banner->judul }}</strong>
+                            @if ($banner->deskripsi)
+                                <span>{{ $banner->deskripsi }}</span>
+                            @endif
+                        </span>
+                    </a>
+                @endforeach
+            </section>
+        @endif
 
         <section class="section-block" aria-labelledby="categories-title">
             <div class="section-heading">

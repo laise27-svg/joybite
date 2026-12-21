@@ -1,0 +1,43 @@
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.2, 0.65, 0.25, 1);
+}
+
+::view-transition-old(root) {
+    animation-name: admin-page-leave;
+}
+
+::view-transition-new(root) {
+    animation-name: admin-page-enter;
+}
+
+@keyframes admin-page-leave {
+    to {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+}
+
+@keyframes admin-page-enter {
+    from {
+        opacity: 0;
+        transform: translateX(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}

@@ -260,5 +260,10 @@ class DatabaseSeeder extends Seeder
         foreach ($sellers as $seller) {
             $seller->refreshRatingToko();
         }
+
+        $this->call([
+            KampanyePromoSeeder::class,
+            BannerSeeder::class,
+        ]);
     }
 }

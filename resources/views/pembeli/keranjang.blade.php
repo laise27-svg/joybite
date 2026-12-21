@@ -471,7 +471,12 @@
         </div>
 
         <div class="modal-section">
-            <h4>Promo toko (opsional)</h4>
+            <h4>Promo umum JoyBite (opsional)</h4>
+            <div id="checkout-campaigns"><p class="muted-note">Memuat kampanye promo...</p></div>
+        </div>
+
+        <div class="modal-section">
+            <h4>Promo toko (bisa digabung dengan promo umum)</h4>
             <div id="checkout-promos"><p class="muted-note">Memuat promo...</p></div>
         </div>
 
@@ -530,6 +535,7 @@
     const API_URL = "{{ url('/pembeli/cart_api.php?api_key=joybite123') }}";
     const ALAMAT_API = "{{ url('/pembeli/alamat_api.php?api_key=joybite123') }}";
     const PROMO_API = "{{ url('/pembeli/promo_api.php?api_key=joybite123') }}";
+    const CAMPAIGN_API = "{{ url('/pembeli/kampanye_promo_api.php?api_key=joybite123') }}";
     const CHECKOUT_API = "{{ url('/pembeli/checkout_api.php?api_key=joybite123') }}";
     const FALLBACK_IMAGE = "{{ asset('images/strawberrycheesecake.jpg') }}";
 
@@ -538,6 +544,9 @@
     let savedAddresses = [];
     let selectedPromos = {};
     let selectedPromoDiscounts = {};
+    let availableCampaigns = [];
+    let selectedCampaignId = null;
+    let selectedCampaignDiscount = 0;
     let cartSubtotal = 0;
 
     function formatRupiah(value) {
@@ -640,8 +649,13 @@
     }
 
     function updateCheckoutPriceSummary() {
-        const discount = Object.values(selectedPromoDiscounts)
+        const sellerDiscount = Object.values(selectedPromoDiscounts)
             .reduce((total, amount) => total + Number(amount || 0), 0);
+        const campaignDiscount = Math.min(
+            Math.max(0, cartSubtotal - sellerDiscount),
+            selectedCampaignDiscount
+        );
+        const discount = sellerDiscount + campaignDiscount;
         const total = Math.max(0, cartSubtotal - discount);
 
         document.getElementById('checkout-subtotal').innerText = formatRupiah(cartSubtotal);
@@ -675,11 +689,80 @@
         }
 
         document.getElementById('checkoutModal').classList.add('open');
-        await Promise.all([loadAddresses(), loadAvailablePromos()]);
+        await Promise.all([loadAddresses(), loadAvailablePromos(), loadAvailableCampaigns()]);
     }
 
     function closeCheckout() {
         document.getElementById('checkoutModal').classList.remove('open');
+    }
+
+    async function loadAvailableCampaigns() {
+        const container = document.getElementById('checkout-campaigns');
+
+        try {
+            const response = await fetch(CAMPAIGN_API);
+            const campaigns = await response.json();
+
+            if (!response.ok) {
+                throw new Error(campaigns.message || 'Gagal memuat kampanye promo.');
+            }
+
+            availableCampaigns = campaigns;
+            if (!campaigns.some(campaign => Number(campaign.id_kampanye_promo) === Number(selectedCampaignId))) {
+                selectedCampaignId = null;
+            }
+            updateCampaignDiscount();
+
+            if (!campaigns.length) {
+                container.innerHTML = '<p class="muted-note">Belum ada kampanye promo umum yang aktif.</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <select id="checkout-campaign-select" aria-label="Pilih promo umum">
+                    <option value="">Tanpa promo umum</option>
+                    ${campaigns.map(campaign => `
+                        <option value="${Number(campaign.id_kampanye_promo)}" ${Number(campaign.id_kampanye_promo) === Number(selectedCampaignId) ? 'selected' : ''}>
+                            ${escapeHtml(campaign.kode)} — Diskon ${Number(campaign.diskon)}% (${escapeHtml(campaign.judul)})
+                        </option>
+                    `).join('')}
+                </select>
+                <p class="checkout-promo-feedback" id="campaign-promo-feedback" aria-live="polite"></p>
+            `;
+
+            document.getElementById('checkout-campaign-select').addEventListener('change', event => {
+                selectedCampaignId = event.target.value ? Number(event.target.value) : null;
+                updateCampaignDiscount();
+            });
+        } catch (err) {
+            selectedCampaignId = null;
+            selectedCampaignDiscount = 0;
+            updateCheckoutPriceSummary();
+            container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
+        }
+    }
+
+    function updateCampaignDiscount() {
+        const campaign = availableCampaigns.find(
+            item => Number(item.id_kampanye_promo) === Number(selectedCampaignId)
+        );
+        selectedCampaignDiscount = campaign
+            ? Math.round((cartSubtotal * Number(campaign.diskon) / 100 + Number.EPSILON) * 100) / 100
+            : 0;
+
+        const feedback = document.getElementById('campaign-promo-feedback');
+        if (feedback) {
+            const sellerDiscount = Object.values(selectedPromoDiscounts)
+                .reduce((total, amount) => total + Number(amount || 0), 0);
+            const appliedDiscount = Math.min(
+                Math.max(0, cartSubtotal - sellerDiscount),
+                selectedCampaignDiscount
+            );
+            feedback.textContent = campaign
+                ? `Kode ${campaign.kode} digunakan. Hemat ${formatRupiah(appliedDiscount)}.`
+                : '';
+        }
+        updateCheckoutPriceSummary();
     }
 
     async function loadAvailablePromos() {
@@ -1000,7 +1083,8 @@
                     id_pembeli: idPembeli,
                     id_alamat: selectedAddressId,
                     catatan: document.getElementById('checkout-catatan').value.trim(),
-                    promos: selectedPromos
+                    promos: selectedPromos,
+                    id_kampanye_promo: selectedCampaignId
                 })
             });
             const result = await response.json();
