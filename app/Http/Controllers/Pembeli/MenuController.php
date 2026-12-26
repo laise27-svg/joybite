@@ -23,6 +23,7 @@ class MenuController extends Controller
         return view('pembeli.menu', [
             'previewSellerId' => $previewSellerId ?: null,
             'previewSeller' => $previewSellerId ? Penjual::find($previewSellerId) : null,
+            'isPreviewMode' => $previewSellerId > 0 && $request->boolean('preview'),
             'promoBanner' => $this->promoBanner($previewSellerId ?: null),
         ]);
     }
@@ -30,11 +31,12 @@ class MenuController extends Controller
     /**
      * Display one seller storefront from the buyer point of view.
      */
-    public function storefront(int $idPenjual): View
+    public function storefront(Request $request, int $idPenjual): View
     {
         return view('pembeli.menu', [
             'previewSellerId' => $idPenjual,
             'previewSeller' => Penjual::with('user')->findOrFail($idPenjual),
+            'isPreviewMode' => $request->boolean('preview') || $request->is('penjual/*'),
             'promoBanner' => $this->promoBanner($idPenjual),
         ]);
     }
@@ -101,6 +103,8 @@ class MenuController extends Controller
                     'penjual' => [
                         'id_penjual' => $product->penjual?->id_penjual,
                         'nama_toko' => $product->penjual?->nama_toko,
+                        'deskripsi_toko' => $product->penjual?->deskripsi_toko,
+                        'alamat_toko' => $product->penjual?->alamat_toko,
                         'rating_toko' => (float) ($product->penjual?->rating_toko ?? 0),
                     ],
                 ];

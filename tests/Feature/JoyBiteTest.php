@@ -10,8 +10,8 @@ use App\Models\Notifikasi;
 use App\Models\Pembeli;
 use App\Models\Penjual;
 use App\Models\Pesanan;
-use App\Models\Promo;
 use App\Models\Produk;
+use App\Models\Promo;
 use App\Models\UlasanProduk;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -793,5 +793,196 @@ class JoyBiteTest extends TestCase
         $this->assertSame(2, Keranjang::where('id_pembeli', $buyer->id_pembeli)->count());
         $this->assertSame(10, (int) $product->fresh()->stok);
         $this->assertSame(10, (int) $otherProduct->fresh()->stok);
+    }
+
+    public function test_penjual_crud_promo_lengkap(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['nama_produk' => 'Donat Coklat']);
+
+        $createResponse = $this->postJson('/api/penjual/promo?api_key='.self::API_KEY, [
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $product->id_produk,
+            'kode' => ' promo10 ',
+            'diskon' => 10,
+            'berlaku_sampai' => today()->addDays(7)->toDateString(),
+        ]);
+
+        $createResponse->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.kode', 'PROMO10');
+
+        $promoId = (int) $createResponse->json('data.id_promo');
+
+        $this->getJson('/api/penjual/promo?api_key='.self::API_KEY.'&id_penjual='.$seller->id_penjual)
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_promo', $promoId)
+            ->assertJsonPath('data.0.nama_produk', 'Donat Coklat');
+
+        $this->putJson('/api/penjual/promo?api_key='.self::API_KEY, [
+            'id_promo' => $promoId,
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $product->id_produk,
+            'kode' => 'PROMO20',
+            'diskon' => 20,
+            'berlaku_sampai' => today()->addDays(14)->toDateString(),
+        ])->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.kode', 'PROMO20');
+
+        $this->assertDatabaseHas('promo', [
+            'id_promo' => $promoId,
+            'kode' => 'PROMO20',
+            'diskon' => 20,
+        ]);
+
+        $this->deleteJson('/api/penjual/promo/'.$promoId.'?api_key='.self::API_KEY.'&id_penjual='.$seller->id_penjual)
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseMissing('promo', ['id_promo' => $promoId]);
+    }
+
+    public function test_penjual_tidak_boleh_membuat_atau_menghapus_promo_milik_toko_lain(): void
+    {
+        $seller = $this->makeSeller();
+        $otherSeller = $this->makeSeller('Dina Kue', 'Dina Bakery');
+        $otherProduct = $this->makeProduct($otherSeller);
+        $otherPromo = $this->makePromo($otherSeller, $otherProduct);
+
+        $this->postJson('/api/penjual/promo?api_key='.self::API_KEY, [
+            'id_penjual' => $seller->id_penjual,
+            'id_produk' => $otherProduct->id_produk,
+            'kode' => 'CURI10',
+            'diskon' => 10,
+        ])->assertForbidden();
+
+        $this->deleteJson('/api/penjual/promo/'.$otherPromo->id_promo.'?api_key='.self::API_KEY.'&id_penjual='.$seller->id_penjual)
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('promo', ['id_promo' => $otherPromo->id_promo]);
+    }
+
+    public function test_penjual_crud_profil_toko_lengkap(): void
+    {
+        $user = User::create([
+            'nama' => 'Siti Baker',
+            'email' => 'siti@joybite.test',
+            'password' => 'password123',
+            'no_hp' => '081399999999',
+            'role' => 'penjual',
+        ]);
+
+        $createResponse = $this->postJson('/api/penjual/profil?api_key='.self::API_KEY, [
+            'id_user' => $user->id_user,
+            'nama_toko' => 'Toko Siti',
+            'deskripsi_toko' => 'Spesialis brownies.',
+            'alamat_toko' => 'Jl. Dahlia No. 5',
+        ]);
+
+        $createResponse->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.nama_toko', 'Toko Siti');
+
+        $sellerId = (int) $createResponse->json('data.id_penjual');
+
+        $this->postJson('/api/penjual/profil?api_key='.self::API_KEY, [
+            'id_user' => $user->id_user,
+            'nama_toko' => 'Toko Duplikat',
+        ])->assertUnprocessable();
+
+        $this->getJson('/api/penjual/profil?api_key='.self::API_KEY.'&id_penjual='.$sellerId)
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.0.nama_toko', 'Toko Siti')
+            ->assertJsonPath('data.0.nama_pemilik', 'Siti Baker');
+
+        $this->putJson('/api/penjual/profil?api_key='.self::API_KEY, [
+            'id_penjual' => $sellerId,
+            'id_user' => $user->id_user,
+            'nama_toko' => 'Toko Siti Baru',
+            'deskripsi_toko' => 'Brownies dan cheesecake.',
+            'alamat_toko' => 'Jl. Dahlia No. 10',
+        ])->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.nama_toko', 'Toko Siti Baru');
+
+        $this->assertDatabaseHas('penjual', [
+            'id_penjual' => $sellerId,
+            'nama_toko' => 'Toko Siti Baru',
+        ]);
+
+        $this->deleteJson('/api/penjual/profil/'.$sellerId.'?api_key='.self::API_KEY.'&id_user='.$user->id_user)
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseMissing('penjual', ['id_penjual' => $sellerId]);
+    }
+
+    public function test_penjual_tidak_bisa_hapus_profil_toko_yang_punya_pesanan_atau_milik_user_lain(): void
+    {
+        $seller = $this->makeSeller();
+        $otherSeller = $this->makeSeller('Budi Roti', 'Budi Bakery');
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller);
+        $address = $this->makeAddress($buyer);
+        $this->makeOrder($seller, $buyer, $address, $product);
+
+        $this->deleteJson('/api/penjual/profil/'.$seller->id_penjual.'?api_key='.self::API_KEY)
+            ->assertUnprocessable();
+
+        $this->deleteJson('/api/penjual/profil/'.$seller->id_penjual.'?api_key='.self::API_KEY.'&id_user='.$otherSeller->id_user)
+            ->assertForbidden();
+
+        $this->deleteJson('/api/penjual/profil/'.$seller->id_penjual.'?api_key='.self::API_KEY.'&id_user='.$seller->id_user)
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('penjual', ['id_penjual' => $seller->id_penjual]);
+    }
+
+    public function test_halaman_penjual_menampilkan_bagian_promo_dan_profil_toko(): void
+    {
+        $this->get('/penjual')
+            ->assertOk()
+            ->assertSee('Promo Toko')
+            ->assertSee('Formulir tambah / ubah promo')
+            ->assertSee('Profil Toko')
+            ->assertSee('id="formPromo"', false)
+            ->assertSee('id="formProfil"', false);
+    }
+
+    public function test_halaman_etalase_dan_api_produk_pembeli_menampilkan_profil_toko_lengkap(): void
+    {
+        $seller = $this->makeSeller();
+        $seller->update([
+            'deskripsi_toko' => 'Kue butter panggang setiap pagi.',
+            'alamat_toko' => 'Jl. Braga No. 12, Bandung',
+            'rating_toko' => 4.8,
+        ]);
+        $this->makeProduct($seller, ['nama_produk' => 'Butter Cake']);
+
+        $this->get('/toko/'.$seller->id_penjual)
+            ->assertOk()
+            ->assertSee('Rere Bakery')
+            ->assertSee('Kue butter panggang setiap pagi.')
+            ->assertSee('Jl. Braga No. 12, Bandung')
+            ->assertSee('4.8/5')
+            ->assertSee('const IS_STOREFRONT = PREVIEW_SELLER_ID !== null;', false)
+            ->assertSee('const IS_PREVIEW = false;', false)
+            ->assertDontSee('Pratinjau tampilan toko dari sudut pandang pembeli.');
+
+        $this->get('/penjual/toko/'.$seller->id_penjual)
+            ->assertOk()
+            ->assertSee('Rere Bakery')
+            ->assertSee('Kue butter panggang setiap pagi.')
+            ->assertSee('const IS_PREVIEW = true;', false);
+
+        $this->getJson('/pembeli/produk_api.php?api_key='.self::API_KEY.'&id_penjual='.$seller->id_penjual)
+            ->assertOk()
+            ->assertJsonPath('0.penjual.nama_toko', 'Rere Bakery')
+            ->assertJsonPath('0.penjual.deskripsi_toko', 'Kue butter panggang setiap pagi.')
+            ->assertJsonPath('0.penjual.alamat_toko', 'Jl. Braga No. 12, Bandung');
     }
 }

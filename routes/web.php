@@ -13,6 +13,8 @@ use App\Http\Controllers\Penjual\DessertController;
 use App\Http\Controllers\Penjual\NotificationController;
 use App\Http\Controllers\Penjual\PenjualController;
 use App\Http\Controllers\Penjual\PesananController;
+use App\Http\Controllers\Penjual\PromoController as PenjualPromoController;
+use App\Http\Controllers\Penjual\StoreProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -113,6 +115,18 @@ Route::prefix('penjual')->group(function () {
         // Admin validation notifications
         Route::get('/notifikasi_api.php', [NotificationController::class, 'apiGet']);
         Route::post('/notifikasi_api.php', [NotificationController::class, 'apiStore']);
+
+        // Store promo management
+        Route::get('/promo_api.php', [PenjualPromoController::class, 'index']);
+        Route::post('/promo_api.php', [PenjualPromoController::class, 'store']);
+        Route::put('/promo_api.php', [PenjualPromoController::class, 'update']);
+        Route::delete('/promo_api.php', [PenjualPromoController::class, 'destroy']);
+
+        // Store profile management
+        Route::get('/profil_api.php', [StoreProfileController::class, 'index']);
+        Route::post('/profil_api.php', [StoreProfileController::class, 'store']);
+        Route::put('/profil_api.php', [StoreProfileController::class, 'update']);
+        Route::delete('/profil_api.php', [StoreProfileController::class, 'destroy']);
     });
 });
 

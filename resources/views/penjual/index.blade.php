@@ -198,6 +198,7 @@
         /* Tinggi seragam 46px untuk input/select di formulir produk */
         .form-container input[type="text"],
         .form-container input[type="number"],
+        .form-container input[type="date"],
         .form-container select,
         .form-container input[type="file"] {
             height: 46px;
@@ -290,6 +291,53 @@
 
         .btn-cancel:hover {
             background: var(--joy-border);
+        }
+
+        .btn-danger-outline {
+            background: var(--joy-danger-soft);
+            color: var(--joy-danger);
+            border: 1px solid #f5c2c0;
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+        }
+
+        .btn-danger-outline:hover {
+            background: #f9dcd8;
+        }
+
+        .profile-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-meta-box {
+            background: var(--joy-soft);
+            border: 1px solid var(--joy-border);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+        }
+
+        .profile-meta-label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--joy-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .profile-meta-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--joy-text);
+            word-break: break-word;
         }
 
         .btn-save {
@@ -497,6 +545,7 @@
         @media (max-width: 720px) {
             .page-seller { padding: 1rem; }
             .form-grid { grid-template-columns: 1fr; }
+            .profile-meta-grid { grid-template-columns: 1fr; }
             .form-container { padding: 1.25rem; }
             .card { padding: 1.25rem; }
             th,
@@ -629,6 +678,122 @@
             </form>
         </div>
 
+        <div class="header-top" style="margin-top: 2.5rem;">
+            <h2>Promo Toko</h2>
+            <span class="product-count" id="promoCount">Menampilkan 0 promo</span>
+        </div>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode Promo</th>
+                        <th>Produk</th>
+                        <th>Diskon</th>
+                        <th>Berlaku Sampai</th>
+                        <th>Status Produk</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelPromo">
+                    <!-- Data promo will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section-title">
+            <span id="promoFormTitleText">Formulir tambah / ubah promo</span>
+        </div>
+
+        <div class="form-container" style="margin-bottom: 2.5rem;">
+            <form id="formPromo">
+                <input type="hidden" id="edit_promo_id">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Pilih Produk</label>
+                        <select id="promo_id_produk" required>
+                            <option value="">-- Pilih Produk --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kode Promo</label>
+                        <input type="text" id="promo_kode" maxlength="50" placeholder="Contoh : HEMAT10" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Diskon (%)</label>
+                        <input type="number" id="promo_diskon" min="1" max="100" step="0.01" placeholder="10" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Berlaku Sampai (Opsional)</label>
+                        <input type="date" id="promo_berlaku_sampai">
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <p id="hintPromo" class="js-muted">
+                        Promo hanya tampil di halaman pembeli jika produk sudah berstatus <strong>disetujui</strong> dan belum kedaluwarsa.
+                    </p>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-cancel" id="btnCancelPromo" onclick="batalEditPromo()">Batalkan</button>
+                        <button type="submit" class="btn-save" id="btnSubmitPromo">Simpan Promo</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="section-title">
+            <span>Profil Toko</span>
+        </div>
+
+        <div class="form-container">
+            <div class="profile-meta-grid">
+                <div class="profile-meta-box">
+                    <span class="profile-meta-label">Pemilik</span>
+                    <span class="profile-meta-value" id="profilPemilik">-</span>
+                </div>
+                <div class="profile-meta-box">
+                    <span class="profile-meta-label">Rating Toko</span>
+                    <span class="profile-meta-value" id="profilRating">0.00 / 5</span>
+                </div>
+                <div class="profile-meta-box">
+                    <span class="profile-meta-label">Tanggal Bergabung</span>
+                    <span class="profile-meta-value" id="profilBergabung">-</span>
+                </div>
+            </div>
+
+            <form id="formProfil">
+                <input type="hidden" id="profil_id_penjual">
+
+                <div class="form-group">
+                    <label>Nama Toko</label>
+                    <input type="text" id="profil_nama_toko" maxlength="255" placeholder="Contoh : Rere Bakery" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Deskripsi Toko</label>
+                    <textarea id="profil_deskripsi_toko" rows="3" maxlength="2000" placeholder="Ceritakan keunggulan toko Anda"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Alamat Toko</label>
+                    <textarea id="profil_alamat_toko" rows="2" maxlength="1000" placeholder="Alamat lengkap toko"></textarea>
+                </div>
+
+                <div class="form-footer">
+                    <p id="hintProfil" class="js-muted">
+                        Perubahan nama dan deskripsi toko langsung diperbarui pada halaman etalase pembeli.
+                    </p>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-danger-outline" id="btnDeleteProfil" onclick="hapusProfilToko()">Hapus Profil</button>
+                        <button type="submit" class="btn-save" id="btnSubmitProfil">Simpan Profil Toko</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
     </div>
 
     <script>
@@ -640,7 +805,13 @@
         const idUser = parseInt(localStorage.getItem("id_user") || "0", 10);
         const namaToko = localStorage.getItem("nama_toko") || "Toko Saya";
 
-        document.getElementById('preview-link').href = "{{ url('/toko') }}/" + idPenjual;
+        const previewLink = document.getElementById('preview-link');
+        if (idPenjual > 0) {
+            previewLink.href = "{{ url('/penjual/toko') }}/" + idPenjual;
+            previewLink.style.display = 'inline-block';
+        } else {
+            previewLink.style.display = 'none';
+        }
 
         function logout() {
             localStorage.clear();
@@ -649,7 +820,11 @@
 
         const baseURL = "{{ url('/penjual') }}";
         const notifURL = `${baseURL}/notifikasi_api.php?api_key=joybite123`;
+        const promoURL = `${baseURL}/promo_api.php?api_key=joybite123`;
+        const profilURL = `${baseURL}/profil_api.php?api_key=joybite123`;
         const produkMap = {};
+        const promoMap = {};
+        let currentIdPenjual = idPenjual;
 
         function editDessertById(id) {
             if (produkMap[id]) {
@@ -677,6 +852,7 @@
 
                     if (hasil.status === "success" && hasil.data.length > 0) {
                         countText.innerText = `Menampilkan ${hasil.data.length} produk`;
+                        Object.keys(produkMap).forEach(key => delete produkMap[key]);
                         hasil.data.forEach(item => {
                             produkMap[item.id_produk] = item;
                             const catatan = item.catatan_admin
@@ -712,8 +888,10 @@
                         });
                     } else {
                         countText.innerText = 'Menampilkan 0 produk';
+                        Object.keys(produkMap).forEach(key => delete produkMap[key]);
                         tabel.innerHTML = `<tr><td colspan="6" class="js-danger" style="text-align: center;">${hasil.message || 'Belum ada produk'}</td></tr>`;
                     }
+                    perbaruiOpsiProdukPromo();
                 })
                 .catch(error => console.error('Error:', error));
         }
@@ -941,8 +1119,262 @@
                 .catch(err => console.error(err));
         }
 
+        function perbaruiOpsiProdukPromo(selectedId = null) {
+            const select = document.getElementById('promo_id_produk');
+            if (!select) {
+                return;
+            }
+            const currentValue = selectedId ?? select.value;
+            const products = Object.values(produkMap);
+
+            select.innerHTML = '<option value="">-- Pilih Produk --</option>';
+            products.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.id_produk;
+                option.textContent = `${item.nama_produk} (${item.status_validasi})`;
+                select.appendChild(option);
+            });
+
+            if (currentValue) {
+                select.value = String(currentValue);
+            }
+        }
+
+        function muatDataPromo() {
+            if (!currentIdPenjual) {
+                document.getElementById('promoCount').innerText = 'Menampilkan 0 promo';
+                document.getElementById('tabelPromo').innerHTML = '<tr><td colspan="6" class="empty-note" style="text-align: center;">Buat profil toko terlebih dahulu untuk mengelola promo.</td></tr>';
+                return;
+            }
+
+            fetch(`${promoURL}&id_penjual=${currentIdPenjual}`, { cache: 'no-store' })
+                .then(response => response.json())
+                .then(hasil => {
+                    const tabel = document.getElementById('tabelPromo');
+                    const countText = document.getElementById('promoCount');
+                    tabel.innerHTML = '';
+                    Object.keys(promoMap).forEach(key => delete promoMap[key]);
+
+                    if (hasil.status === 'success' && hasil.data.length > 0) {
+                        countText.innerText = `Menampilkan ${hasil.data.length} promo`;
+                        hasil.data.forEach(item => {
+                            promoMap[item.id_promo] = item;
+                            const statusProduk = item.status_validasi_produk || 'pending';
+                            tabel.innerHTML += `
+                                <tr>
+                                    <td><strong>${escapeHtml(item.kode)}</strong></td>
+                                    <td>${escapeHtml(item.nama_produk || 'Produk')}</td>
+                                    <td>${Number(item.diskon || 0)}%</td>
+                                    <td>${escapeHtml(item.berlaku_sampai || 'Tanpa batas')}</td>
+                                    <td><span class="badge ${escapeHtml(statusProduk)}">${escapeHtml(statusProduk)}</span></td>
+                                    <td class="action-links">
+                                        <span class="link-edit" onclick="editPromoById(${item.id_promo})">[Edit]</span>
+                                        <span class="link-delete" onclick="hapusPromo(${item.id_promo})">[Hapus]</span>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        countText.innerText = 'Menampilkan 0 promo';
+                        tabel.innerHTML = '<tr><td colspan="6" class="empty-note" style="text-align: center;">Belum ada promo untuk toko ini.</td></tr>';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function editPromoById(id) {
+            const item = promoMap[id];
+            if (!item) {
+                return;
+            }
+            document.getElementById('edit_promo_id').value = item.id_promo;
+            perbaruiOpsiProdukPromo(item.id_produk);
+            document.getElementById('promo_kode').value = item.kode || '';
+            document.getElementById('promo_diskon').value = item.diskon || '';
+            document.getElementById('promo_berlaku_sampai').value = item.berlaku_sampai || '';
+            document.getElementById('btnCancelPromo').style.display = 'block';
+            document.getElementById('promoFormTitleText').innerText = `Ubah promo: ${item.kode}`;
+            document.getElementById('formPromo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function batalEditPromo() {
+            document.getElementById('formPromo').reset();
+            document.getElementById('edit_promo_id').value = '';
+            document.getElementById('btnCancelPromo').style.display = 'none';
+            document.getElementById('promoFormTitleText').innerText = 'Formulir tambah / ubah promo';
+        }
+
+        function hapusPromo(id) {
+            if (!confirm('Hapus promo ini?')) {
+                return;
+            }
+
+            fetch(`${promoURL}&id_promo=${id}&id_penjual=${currentIdPenjual}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(hasil => {
+                    alert(hasil.message || 'Promo dihapus');
+                    muatDataPromo();
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        document.getElementById('formPromo').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            if (!currentIdPenjual) {
+                alert('Profil toko belum tersedia.');
+                return;
+            }
+
+            const idPromo = document.getElementById('edit_promo_id').value;
+            const payload = {
+                id_penjual: currentIdPenjual,
+                id_produk: parseInt(document.getElementById('promo_id_produk').value, 10),
+                kode: document.getElementById('promo_kode').value.trim(),
+                diskon: parseFloat(document.getElementById('promo_diskon').value),
+                berlaku_sampai: document.getElementById('promo_berlaku_sampai').value || null
+            };
+
+            if (idPromo) {
+                payload.id_promo = parseInt(idPromo, 10);
+            }
+
+            fetch(promoURL, {
+                method: idPromo ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+                .then(response => response.json())
+                .then(hasil => {
+                    if (hasil.status === 'success') {
+                        alert(hasil.message);
+                        batalEditPromo();
+                        muatDataPromo();
+                    } else {
+                        const detail = hasil.errors
+                            ? Object.values(hasil.errors).flat().join(' ')
+                            : (hasil.message || 'periksa kembali data promo');
+                        alert('Gagal: ' + detail);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan jaringan.');
+                });
+        });
+
+        function muatProfilToko() {
+            const filterQuery = currentIdPenjual
+                ? `id_penjual=${currentIdPenjual}`
+                : `id_user=${idUser}`;
+
+            fetch(`${profilURL}&${filterQuery}`, { cache: 'no-store' })
+                .then(response => response.json())
+                .then(hasil => {
+                    const profile = (hasil.data || [])[0] || null;
+                    const deleteBtn = document.getElementById('btnDeleteProfil');
+
+                    if (profile) {
+                        currentIdPenjual = profile.id_penjual;
+                        localStorage.setItem('id_penjual', String(profile.id_penjual));
+                        localStorage.setItem('nama_toko', profile.nama_toko || '');
+                        const previewLink = document.getElementById('preview-link');
+                        previewLink.href = "{{ url('/penjual/toko') }}/" + profile.id_penjual;
+                        previewLink.style.display = 'inline-block';
+                        document.getElementById('profil_id_penjual').value = profile.id_penjual;
+                        document.getElementById('profil_nama_toko').value = profile.nama_toko || '';
+                        document.getElementById('profil_deskripsi_toko').value = profile.deskripsi_toko || '';
+                        document.getElementById('profil_alamat_toko').value = profile.alamat_toko || '';
+                        document.getElementById('profilPemilik').innerText = profile.nama_pemilik
+                            ? `${profile.nama_pemilik} (${profile.email || '-'})`
+                            : (profile.email || '-');
+                        document.getElementById('profilRating').innerText = `${Number(profile.rating_toko || 0).toFixed(2)} / 5`;
+                        document.getElementById('profilBergabung').innerText = profile.tanggal_bergabung || '-';
+                        document.getElementById('btnSubmitProfil').innerText = 'Simpan Perubahan Profil';
+                        deleteBtn.style.display = 'inline-block';
+                    } else {
+                        document.getElementById('preview-link').style.display = 'none';
+                        document.getElementById('profil_id_penjual').value = '';
+                        document.getElementById('profilPemilik').innerText = '-';
+                        document.getElementById('profilRating').innerText = '0.00 / 5';
+                        document.getElementById('profilBergabung').innerText = '-';
+                        document.getElementById('btnSubmitProfil').innerText = 'Buat Profil Toko';
+                        deleteBtn.style.display = 'none';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function hapusProfilToko() {
+            if (!currentIdPenjual) {
+                return;
+            }
+            if (!confirm('Hapus profil toko ini? Toko yang sudah punya riwayat pesanan tidak dapat dihapus.')) {
+                return;
+            }
+
+            fetch(`${profilURL}&id_penjual=${currentIdPenjual}&id_user=${idUser}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(hasil => {
+                    alert(hasil.message || 'Proses selesai');
+                    if (hasil.status === 'success') {
+                        currentIdPenjual = 0;
+                        localStorage.removeItem('id_penjual');
+                        document.getElementById('formProfil').reset();
+                        muatProfilToko();
+                        muatDataPromo();
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        document.getElementById('formProfil').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const idProfil = document.getElementById('profil_id_penjual').value;
+            const payload = {
+                id_user: idUser,
+                nama_toko: document.getElementById('profil_nama_toko').value.trim(),
+                deskripsi_toko: document.getElementById('profil_deskripsi_toko').value.trim() || null,
+                alamat_toko: document.getElementById('profil_alamat_toko').value.trim() || null
+            };
+
+            if (idProfil) {
+                payload.id_penjual = parseInt(idProfil, 10);
+            }
+
+            fetch(profilURL, {
+                method: idProfil ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+                .then(response => response.json())
+                .then(hasil => {
+                    if (hasil.status === 'success') {
+                        alert(hasil.message);
+                        if (hasil.data && hasil.data.id_penjual) {
+                            currentIdPenjual = hasil.data.id_penjual;
+                            localStorage.setItem('id_penjual', String(currentIdPenjual));
+                        }
+                        muatProfilToko();
+                        muatDataPromo();
+                    } else {
+                        const detail = hasil.errors
+                            ? Object.values(hasil.errors).flat().join(' ')
+                            : (hasil.message || 'periksa kembali data profil toko');
+                        alert('Gagal: ' + detail);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan jaringan.');
+                });
+        });
+
         muatDataDessert();
         muatDataPesanan();
+        muatDataPromo();
+        muatProfilToko();
         muatNotifikasi();
 
         // Status validasi berubah dari sisi admin: segarkan tanpa perlu reload halaman.

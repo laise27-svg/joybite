@@ -11,6 +11,8 @@ use App\Http\Controllers\Pembeli\ReviewController;
 use App\Http\Controllers\Penjual\DessertController;
 use App\Http\Controllers\Penjual\NotificationController;
 use App\Http\Controllers\Penjual\PesananController;
+use App\Http\Controllers\Penjual\PromoController as PenjualPromoController;
+use App\Http\Controllers\Penjual\StoreProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,6 +51,16 @@ Route::prefix('penjual')->middleware('api_key')->group(function () {
 
     Route::get('/notifikasi', [NotificationController::class, 'apiGet']);
     Route::post('/notifikasi', [NotificationController::class, 'apiStore']);
+
+    Route::get('/promo', [PenjualPromoController::class, 'index']);
+    Route::post('/promo', [PenjualPromoController::class, 'store']);
+    Route::put('/promo', [PenjualPromoController::class, 'update']);
+    Route::delete('/promo/{id?}', [PenjualPromoController::class, 'destroy']);
+
+    Route::get('/profil', [StoreProfileController::class, 'index']);
+    Route::post('/profil', [StoreProfileController::class, 'store']);
+    Route::put('/profil', [StoreProfileController::class, 'update']);
+    Route::delete('/profil/{id?}', [StoreProfileController::class, 'destroy']);
 });
 
 // Pembeli API

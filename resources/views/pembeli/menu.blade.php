@@ -1406,18 +1406,41 @@
 
         <section class="hero-banner" aria-labelledby="hero-title">
             <div class="hero-copy">
-                <div class="hero-eyebrow">
-                    <span class="material-symbols-outlined">auto_awesome</span>
-                    Freshly baked for you
-                </div>
-                <h1 id="hero-title">Discover Sweet Happiness at Your Fingertips</h1>
-                <p>Temukan dessert favoritmu dan nikmati momen manis hari ini.</p>
-                <a href="#menu-section" class="hero-cta">
-                    Jelajahi menu
-                    <span class="material-symbols-outlined">arrow_forward</span>
-                </a>
+                @if ($previewSeller)
+                    <div class="hero-eyebrow">
+                        <span class="material-symbols-outlined">storefront</span>
+                        Profil Toko • Rating {{ number_format((float) $previewSeller->rating_toko, 1) }}/5
+                    </div>
+                    <h1 id="hero-title">{{ $previewSeller->nama_toko }}</h1>
+                    <p>{{ $previewSeller->deskripsi_toko ?: 'Dessert buatan segar setiap hari.' }}</p>
+                    @if ($previewSeller->alamat_toko)
+                        <p style="font-size: 12px; opacity: 0.9; margin-top: -6px;">
+                            Alamat: {{ $previewSeller->alamat_toko }}
+                        </p>
+                    @endif
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <a href="#menu-section" class="hero-cta">
+                            Lihat produk toko
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </a>
+                        <a href="{{ route('pembeli.menu') }}" class="hero-cta" style="background: rgba(255, 255, 255, 0.85);">
+                            Semua toko
+                        </a>
+                    </div>
+                @else
+                    <div class="hero-eyebrow">
+                        <span class="material-symbols-outlined">auto_awesome</span>
+                        Freshly baked for you
+                    </div>
+                    <h1 id="hero-title">Discover Sweet Happiness at Your Fingertips</h1>
+                    <p>Temukan dessert favoritmu dan nikmati momen manis hari ini.</p>
+                    <a href="#menu-section" class="hero-cta">
+                        Jelajahi menu
+                        <span class="material-symbols-outlined">arrow_forward</span>
+                    </a>
+                @endif
             </div>
-            <img class="hero-image" src="{{ asset('images/strawberrycheesecake.jpg') }}" alt="Strawberry cheesecake JoyBite">
+            <img class="hero-image" src="{{ asset('images/strawberrycheesecake.jpg') }}" alt="{{ $previewSeller ? $previewSeller->nama_toko : 'Strawberry cheesecake JoyBite' }}">
         </section>
 
         <section class="section-block" aria-labelledby="categories-title">
@@ -1526,8 +1549,8 @@
     const CART_API = "{{ url('/pembeli/cart_api.php?api_key=joybite123') }}";
     const PRODUCT_IMAGE_FALLBACK = "{{ asset('images/strawberrycheesecake.jpg') }}";
     const PREVIEW_SELLER_ID = {{ $previewSellerId ?? 'null' }};
-    const PREVIEW_SELLER_NAME = @json($previewSeller?->nama_toko);
-    const IS_PREVIEW = PREVIEW_SELLER_ID !== null;
+    const IS_STOREFRONT = PREVIEW_SELLER_ID !== null;
+    const IS_PREVIEW = {{ ($isPreviewMode ?? false) ? 'true' : 'false' }};
     const idPembeli = parseInt(localStorage.getItem('id_pembeli') || '0', 10);
 
     let currentCategory = 'all';
@@ -1541,8 +1564,6 @@
     document.getElementById('profile-avatar').textContent = Array.from(username)[0] || 'P';
 
     if (IS_PREVIEW) {
-        document.getElementById('hero-title').textContent = `Etalase ${PREVIEW_SELLER_NAME || 'Toko'}`;
-        document.querySelector('.hero-banner p').textContent = 'Pratinjau tampilan toko dari sudut pandang pembeli.';
         document.querySelector('.sidebar-promo h2').textContent = 'Toko kamu';
         document.querySelector('.sidebar-promo p').textContent = 'Kembali ke halaman dashboard penjual.';
         document.querySelector('.sidebar-promo a').href = "{{ url('/penjual/index.html') }}";
@@ -1560,7 +1581,7 @@
             params.set('keyword', currentKeyword);
         }
 
-        if (IS_PREVIEW) {
+        if (IS_STOREFRONT) {
             params.set('id_penjual', String(PREVIEW_SELLER_ID));
         }
 
@@ -1647,6 +1668,9 @@
             const price = Number(item.harga || 0);
             const stock = Number(item.stok || 0);
             const seller = item.penjual?.nama_toko || 'JoyBite';
+            const sellerLink = item.id_penjual
+                ? `<a href="{{ url('/toko') }}/${item.id_penjual}" style="color:inherit;text-decoration:underline;font-weight:700;">${escapeHtml(seller)}</a>`
+                : escapeHtml(seller);
             const addButton = IS_PREVIEW || stock < 1
                 ? `<span class="price" style="font-size:10px;color:var(--text-muted);">${IS_PREVIEW ? 'Pratinjau' : 'Stok habis'}</span>`
                 : `<button type="button" class="add-btn" data-product-id="${item.id_produk}" title="Tambah ke Keranjang" aria-label="Tambah ${escapeHtml(item.nama_produk)} ke keranjang">
@@ -1667,7 +1691,7 @@
                 </div>
                 <h3>${escapeHtml(item.nama_produk)}</h3>
                 <p class="product-description">${escapeHtml(item.deskripsi || 'Dessert pilihan JoyBite.')}</p>
-                <p class="product-description" style="min-height:0;margin-bottom:8px;color:var(--yellow-amber-text);">${escapeHtml(seller)} • stok ${stock}</p>
+                <p class="product-description" style="min-height:0;margin-bottom:8px;color:var(--yellow-amber-text);">${sellerLink} • stok ${stock}</p>
                 <div class="card-footer">
                     <span class="price">Rp ${price.toLocaleString('id-ID')}</span>
                     ${addButton}
