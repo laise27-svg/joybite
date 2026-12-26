@@ -340,8 +340,28 @@
             border-color: var(--joy-amber);
             box-shadow: var(--joy-focus-ring);
         }
-        .inline-check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--joy-muted); }
-        .inline-check input { accent-color: var(--joy-amber); }
+        .inline-check {
+            display: flex;
+            width: fit-content;
+            justify-self: start;
+            gap: 8px;
+            align-items: center;
+            font-size: 13px;
+            color: var(--joy-muted);
+            text-align: left;
+        }
+        .inline-check input {
+            width: 16px;
+            height: 16px;
+            padding: 0;
+            margin: 0;
+            flex: 0 0 16px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            accent-color: var(--joy-amber);
+        }
         .modal-actions {
             display: flex;
             justify-content: space-between;

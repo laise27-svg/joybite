@@ -636,7 +636,7 @@
         }
 
         .category-cake {
-            --category-image: url('{{ asset('images/strawberrycheesecake.jpg') }}');
+            --category-image: url('{{ asset('images/produk/strawberry-cheesecake.jpg') }}');
         }
 
         .category-donut {
@@ -1491,7 +1491,7 @@
                     </a>
                 @endif
             </div>
-            <img class="hero-image" src="{{ asset('images/strawberrycheesecake.jpg') }}" alt="{{ $previewSeller ? $previewSeller->nama_toko : 'Strawberry cheesecake JoyBite' }}">
+            <img class="hero-image" src="{{ asset('images/produk/strawberry-cheesecake.jpg') }}" alt="Strawberry cheesecake JoyBite">
         </section>
 
         @if ($banners->isNotEmpty())
