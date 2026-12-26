@@ -420,6 +420,57 @@
             background: linear-gradient(130deg, #FFF2B2 0%, #FFE57F 100%);
         }
 
+        .marketplace-banners {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .marketplace-banner {
+            position: relative;
+            display: flex;
+            min-height: 126px;
+            align-items: end;
+            overflow: hidden;
+            padding: 16px;
+            border-radius: 17px;
+            background: #E8D9B0;
+            color: #FFFFFF;
+            text-decoration: none;
+        }
+
+        .marketplace-banner::before {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(35, 31, 32, 0.02), rgba(35, 31, 32, 0.76));
+            content: '';
+        }
+
+        .marketplace-banner img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .marketplace-banner-copy {
+            position: relative;
+            z-index: 1;
+        }
+
+        .marketplace-banner-copy strong {
+            display: block;
+            font-size: 15px;
+        }
+
+        .marketplace-banner-copy span {
+            display: block;
+            margin-top: 4px;
+            font-size: 11px;
+        }
+
         .hero-copy {
             position: relative;
             z-index: 1;
@@ -589,15 +640,15 @@
         }
 
         .category-donut {
-            --category-image: linear-gradient(135deg, #D78959, #7D4632);
+            --category-image: url('{{ asset('images/produk/donat-red-velvet.jpg') }}');
         }
 
         .category-bread {
-            --category-image: linear-gradient(135deg, #D7A66A, #75523A);
+            --category-image: url('{{ asset('images/produk/roti-pisang.jpg') }}');
         }
 
         .category-pastry {
-            --category-image: url('{{ asset('images/cromboloni.jpg') }}');
+            --category-image: url('{{ asset('images/produk/mille-feuille.jpg') }}');
         }
 
         .menu-grid {
@@ -1443,6 +1494,22 @@
             <img class="hero-image" src="{{ asset('images/strawberrycheesecake.jpg') }}" alt="{{ $previewSeller ? $previewSeller->nama_toko : 'Strawberry cheesecake JoyBite' }}">
         </section>
 
+        @if ($banners->isNotEmpty())
+            <section class="marketplace-banners" aria-label="Banner promo JoyBite">
+                @foreach ($banners as $banner)
+                    <a class="marketplace-banner" href="{{ $banner->link_url ?: route('pembeli.promo') }}">
+                        <img src="{{ $banner->gambarUrl() }}" alt="" loading="lazy">
+                        <span class="marketplace-banner-copy">
+                            <strong>{{ $banner->judul }}</strong>
+                            @if ($banner->deskripsi)
+                                <span>{{ $banner->deskripsi }}</span>
+                            @endif
+                        </span>
+                    </a>
+                @endforeach
+            </section>
+        @endif
+
         <section class="section-block" aria-labelledby="categories-title">
             <div class="section-heading">
                 <div>
@@ -1686,10 +1753,10 @@
                         ${rating}
                     </span>
                 </div>
-                <div class="product-image-wrap">
+                <a class="product-image-wrap" href="/produk/${item.id_produk}" aria-label="Lihat detail ${escapeHtml(item.nama_produk)}">
                     <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.nama_produk)}" loading="lazy">
-                </div>
-                <h3>${escapeHtml(item.nama_produk)}</h3>
+                </a>
+                <h3><a href="/produk/${item.id_produk}" style="text-decoration:none;">${escapeHtml(item.nama_produk)}</a></h3>
                 <p class="product-description">${escapeHtml(item.deskripsi || 'Dessert pilihan JoyBite.')}</p>
                 <p class="product-description" style="min-height:0;margin-bottom:8px;color:var(--yellow-amber-text);">${sellerLink} • stok ${stock}</p>
                 <div class="card-footer">

@@ -245,13 +245,13 @@
             color: var(--joy-muted);
         }
         .address-option {
+            flex: 1;
             display: flex;
             gap: 10px;
             align-items: flex-start;
             padding: 12px;
             border: 1px solid var(--joy-border);
             border-radius: 12px;
-            margin-bottom: 10px;
             cursor: pointer;
             transition: border-color 0.2s, background 0.2s;
         }
@@ -260,6 +260,20 @@
         .address-option input { margin-top: 4px; accent-color: var(--joy-amber); }
         .address-option strong { display: block; font-size: 14px; }
         .address-option small { color: var(--joy-muted); line-height: 1.5; }
+        .address-item { display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+        .address-actions { display: flex; flex-direction: column; gap: 6px; }
+        .address-actions button {
+            padding: 8px 10px;
+            border: 1px solid var(--joy-border);
+            border-radius: 9px;
+            background: var(--joy-white);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .address-actions .edit-address { color: var(--joy-info); }
+        .address-actions .delete-address { color: var(--joy-danger); }
         .checkout-promo-group {
             padding: 12px;
             border: 1px solid var(--joy-border);
@@ -267,8 +281,10 @@
             margin-bottom: 10px;
         }
         .checkout-promo-group strong { display: block; margin-bottom: 8px; }
-        .checkout-promo-group select {
-            width: 100%;
+        .checkout-promo-entry { display: flex; gap: 8px; }
+        .checkout-promo-entry input {
+            flex: 1;
+            min-width: 0;
             padding: 10px;
             border: 1px solid var(--joy-border);
             border-radius: 9px;
@@ -276,7 +292,35 @@
             color: var(--joy-text);
             font: inherit;
         }
+        .checkout-promo-entry button {
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--joy-yellow);
+            color: var(--joy-text);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .checkout-promo-entry button:hover { background: var(--joy-yellow-hover); }
         .checkout-promo-group small { display: block; margin-top: 7px; color: var(--joy-muted); }
+        .checkout-promo-feedback { margin: 7px 0 0; font-size: 13px; color: var(--joy-muted); }
+        .checkout-promo-feedback.is-error { color: var(--joy-danger); }
+        .checkout-price-summary {
+            padding: 14px;
+            border: 1px solid var(--joy-border);
+            border-radius: 12px;
+            background: var(--joy-soft);
+        }
+        .checkout-price-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+        .checkout-price-row:last-child { margin-bottom: 0; }
+        .checkout-price-row.discount strong { color: var(--joy-amber); }
+        .checkout-price-row.total {
+            padding-top: 10px;
+            border-top: 1px dashed var(--joy-border);
+            font-size: 16px;
+            font-weight: 800;
+        }
         .form-grid { display: grid; gap: 10px; }
         .form-grid input,
         .form-grid textarea,
@@ -327,6 +371,7 @@
         }
         .btn-primary:hover { background: var(--joy-yellow-hover); }
         .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+        .form-actions { display: flex; gap: 10px; }
         .muted-note { margin: 0; font-size: 13px; color: var(--joy-muted); }
         .error-note { margin: 0; font-size: 13px; color: var(--joy-danger); }
         .link-toggle {
@@ -418,13 +463,39 @@
                 <label class="inline-check">
                     <input type="checkbox" id="alamat-utama"> Jadikan alamat utama
                 </label>
-                <button type="button" class="btn-primary" onclick="saveAddress()">Simpan Alamat</button>
+                <div class="form-actions">
+                    <button type="button" class="btn-primary" id="address-form-submit" onclick="saveAddress()">Simpan Alamat</button>
+                    <button type="button" class="btn-ghost" id="address-form-cancel" onclick="cancelAddressEdit()" style="display:none;">Batal</button>
+                </div>
             </div>
         </div>
 
         <div class="modal-section">
-            <h4>Promo toko (opsional)</h4>
+            <h4>Promo umum JoyBite (opsional)</h4>
+            <div id="checkout-campaigns"><p class="muted-note">Memuat kampanye promo...</p></div>
+        </div>
+
+        <div class="modal-section">
+            <h4>Promo toko (bisa digabung dengan promo umum)</h4>
             <div id="checkout-promos"><p class="muted-note">Memuat promo...</p></div>
+        </div>
+
+        <div class="modal-section">
+            <h4>Ringkasan harga</h4>
+            <div class="checkout-price-summary" aria-live="polite">
+                <div class="checkout-price-row">
+                    <span>Subtotal</span>
+                    <strong id="checkout-subtotal">Rp 0</strong>
+                </div>
+                <div class="checkout-price-row discount">
+                    <span>Potongan promo</span>
+                    <strong id="checkout-discount">-Rp 0</strong>
+                </div>
+                <div class="checkout-price-row total">
+                    <span>Total setelah promo</span>
+                    <strong id="checkout-total">Rp 0</strong>
+                </div>
+            </div>
         </div>
 
         <div class="modal-section">
@@ -464,11 +535,19 @@
     const API_URL = "{{ url('/pembeli/cart_api.php?api_key=joybite123') }}";
     const ALAMAT_API = "{{ url('/pembeli/alamat_api.php?api_key=joybite123') }}";
     const PROMO_API = "{{ url('/pembeli/promo_api.php?api_key=joybite123') }}";
+    const CAMPAIGN_API = "{{ url('/pembeli/kampanye_promo_api.php?api_key=joybite123') }}";
     const CHECKOUT_API = "{{ url('/pembeli/checkout_api.php?api_key=joybite123') }}";
     const FALLBACK_IMAGE = "{{ asset('images/strawberrycheesecake.jpg') }}";
 
     let selectedAddressId = null;
+    let editingAddressId = null;
+    let savedAddresses = [];
     let selectedPromos = {};
+    let selectedPromoDiscounts = {};
+    let availableCampaigns = [];
+    let selectedCampaignId = null;
+    let selectedCampaignDiscount = 0;
+    let cartSubtotal = 0;
 
     function formatRupiah(value) {
         return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
@@ -563,8 +642,25 @@
     }
 
     function updateSummary(subtotal) {
-        document.getElementById('subtotal').innerText = formatRupiah(subtotal);
-        document.getElementById('grand-total').innerText = formatRupiah(subtotal);
+        cartSubtotal = Number(subtotal) || 0;
+        document.getElementById('subtotal').innerText = formatRupiah(cartSubtotal);
+        document.getElementById('grand-total').innerText = formatRupiah(cartSubtotal);
+        updateCheckoutPriceSummary();
+    }
+
+    function updateCheckoutPriceSummary() {
+        const sellerDiscount = Object.values(selectedPromoDiscounts)
+            .reduce((total, amount) => total + Number(amount || 0), 0);
+        const campaignDiscount = Math.min(
+            Math.max(0, cartSubtotal - sellerDiscount),
+            selectedCampaignDiscount
+        );
+        const discount = sellerDiscount + campaignDiscount;
+        const total = Math.max(0, cartSubtotal - discount);
+
+        document.getElementById('checkout-subtotal').innerText = formatRupiah(cartSubtotal);
+        document.getElementById('checkout-discount').innerText = `-${formatRupiah(discount)}`;
+        document.getElementById('checkout-total').innerText = formatRupiah(total);
     }
 
     async function updateQty(id, newQty) {
@@ -593,11 +689,212 @@
         }
 
         document.getElementById('checkoutModal').classList.add('open');
-        await Promise.all([loadAddresses(), loadAvailablePromos()]);
+        await Promise.all([loadAddresses(), loadAvailablePromos(), loadAvailableCampaigns()]);
     }
 
     function closeCheckout() {
         document.getElementById('checkoutModal').classList.remove('open');
+    }
+
+    async function loadAvailableCampaigns() {
+        const container = document.getElementById('checkout-campaigns');
+
+        try {
+            const response = await fetch(CAMPAIGN_API);
+            const campaigns = await response.json();
+
+            if (!response.ok) {
+                throw new Error(campaigns.message || 'Gagal memuat kampanye promo.');
+            }
+
+            availableCampaigns = campaigns;
+            if (!campaigns.some(campaign => Number(campaign.id_kampanye_promo) === Number(selectedCampaignId))) {
+                selectedCampaignId = null;
+            }
+            updateCampaignDiscount();
+
+            if (!campaigns.length) {
+                container.innerHTML = '<p class="muted-note">Belum ada kampanye promo umum yang aktif.</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <select id="checkout-campaign-select" aria-label="Pilih promo umum">
+                    <option value="">Tanpa promo umum</option>
+                    ${campaigns.map(campaign => `
+                        <option value="${Number(campaign.id_kampanye_promo)}" ${Number(campaign.id_kampanye_promo) === Number(selectedCampaignId) ? 'selected' : ''}>
+                            ${escapeHtml(campaign.kode)} — Diskon ${Number(campaign.diskon)}% (${escapeHtml(campaign.judul)})
+                        </option>
+                    `).join('')}
+                </select>
+                <p class="checkout-promo-feedback" id="campaign-promo-feedback" aria-live="polite"></p>
+            `;
+
+            document.getElementById('checkout-campaign-select').addEventListener('change', event => {
+                selectedCampaignId = event.target.value ? Number(event.target.value) : null;
+                updateCampaignDiscount();
+            });
+        } catch (err) {
+            selectedCampaignId = null;
+            selectedCampaignDiscount = 0;
+            updateCheckoutPriceSummary();
+            container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
+        }
+    }
+
+    function updateCampaignDiscount() {
+        const campaign = availableCampaigns.find(
+            item => Number(item.id_kampanye_promo) === Number(selectedCampaignId)
+        );
+        selectedCampaignDiscount = campaign
+            ? Math.round((cartSubtotal * Number(campaign.diskon) / 100 + Number.EPSILON) * 100) / 100
+            : 0;
+
+        const feedback = document.getElementById('campaign-promo-feedback');
+        if (feedback) {
+            const sellerDiscount = Object.values(selectedPromoDiscounts)
+                .reduce((total, amount) => total + Number(amount || 0), 0);
+            const appliedDiscount = Math.min(
+                Math.max(0, cartSubtotal - sellerDiscount),
+                selectedCampaignDiscount
+            );
+            feedback.textContent = campaign
+                ? `Kode ${campaign.kode} digunakan. Hemat ${formatRupiah(appliedDiscount)}.`
+                : '';
+        }
+        updateCheckoutPriceSummary();
+    }
+
+    async function loadAvailablePromos() {
+        const container = document.getElementById('checkout-promos');
+
+        try {
+            const response = await fetch(`${PROMO_API}&id_pembeli=${idPembeli}`);
+            const groups = await response.json();
+
+            if (!response.ok) {
+                throw new Error(groups.message || 'Gagal memuat promo.');
+            }
+
+            if (!groups.length) {
+                container.innerHTML = '<p class="muted-note">Tidak ada promo tersedia untuk produk di keranjang.</p>';
+                selectedPromos = {};
+                selectedPromoDiscounts = {};
+                updateCheckoutPriceSummary();
+                return;
+            }
+
+            const currentSellerIds = new Set(groups.map(group => String(group.id_penjual)));
+            Object.keys(selectedPromos).forEach(idPenjual => {
+                if (!currentSellerIds.has(idPenjual)) {
+                    delete selectedPromos[idPenjual];
+                }
+            });
+            selectedPromoDiscounts = {};
+
+            container.innerHTML = groups.map(group => {
+                const promos = group.promos || [];
+                const selectedPromoId = selectedPromos[group.id_penjual];
+                const selectedPromo = promos.find(promo => Number(promo.id_promo) === Number(selectedPromoId));
+
+                if (selectedPromoId && !selectedPromo) {
+                    delete selectedPromos[group.id_penjual];
+                }
+
+                if (selectedPromo) {
+                    selectedPromoDiscounts[group.id_penjual] = Number(selectedPromo.perkiraan_potongan) || 0;
+                } else {
+                    delete selectedPromoDiscounts[group.id_penjual];
+                }
+
+                const availableCodes = promos.map(promo =>
+                    `${escapeHtml(promo.kode)} — ${Number(promo.diskon)}% untuk ${escapeHtml(promo.nama_produk)}`
+                ).join(' • ');
+
+                return `
+                    <div class="checkout-promo-group">
+                        <strong>${escapeHtml(group.nama_toko)}</strong>
+                        ${promos.length ? `
+                            <div class="checkout-promo-entry">
+                                <input
+                                    type="text"
+                                    class="checkout-promo-code"
+                                    data-seller-id="${Number(group.id_penjual)}"
+                                    maxlength="50"
+                                    autocomplete="off"
+                                    placeholder="Masukkan kode promo"
+                                    value="${escapeHtml(selectedPromo?.kode || '')}"
+                                >
+                                <button type="button" class="checkout-promo-apply" data-seller-id="${Number(group.id_penjual)}">Gunakan</button>
+                            </div>
+                            <p class="checkout-promo-feedback" data-seller-id="${Number(group.id_penjual)}" aria-live="polite">
+                                ${selectedPromo ? `Kode ${escapeHtml(selectedPromo.kode)} digunakan. Hemat ${formatRupiah(selectedPromo.perkiraan_potongan)}.` : ''}
+                            </p>
+                            <small>Promo yang cocok: ${availableCodes}. Hanya berlaku untuk produk yang tercantum.</small>
+                        ` : '<small>Belum ada promo aktif yang cocok untuk produk di toko ini.</small>'}
+                    </div>
+                `;
+            }).join('');
+
+            updateCheckoutPriceSummary();
+
+            container.querySelectorAll('.checkout-promo-apply').forEach(button => {
+                const idPenjual = button.dataset.sellerId;
+                const group = groups.find(item => Number(item.id_penjual) === Number(idPenjual));
+                const input = container.querySelector(`.checkout-promo-code[data-seller-id="${idPenjual}"]`);
+                const feedback = container.querySelector(`.checkout-promo-feedback[data-seller-id="${idPenjual}"]`);
+
+                button.addEventListener('click', () => {
+                    const code = input.value.trim().toUpperCase();
+                    feedback.classList.remove('is-error');
+
+                    if (!code) {
+                        delete selectedPromos[idPenjual];
+                        delete selectedPromoDiscounts[idPenjual];
+                        updateCheckoutPriceSummary();
+                        feedback.textContent = 'Masukkan kode promo.';
+                        feedback.classList.add('is-error');
+                        return;
+                    }
+
+                    const promo = group.promos.find(item => String(item.kode).trim().toUpperCase() === code);
+
+                    if (!promo) {
+                        delete selectedPromos[idPenjual];
+                        delete selectedPromoDiscounts[idPenjual];
+                        updateCheckoutPriceSummary();
+                        feedback.textContent = 'Kode tidak cocok dengan promo aktif untuk produk di keranjang toko ini.';
+                        feedback.classList.add('is-error');
+                        return;
+                    }
+
+                    selectedPromos[idPenjual] = Number(promo.id_promo);
+                    selectedPromoDiscounts[idPenjual] = Number(promo.perkiraan_potongan) || 0;
+                    updateCheckoutPriceSummary();
+                    feedback.textContent = `Kode ${promo.kode} digunakan. Hemat ${formatRupiah(promo.perkiraan_potongan)}.`;
+                });
+
+                input.addEventListener('input', () => {
+                    delete selectedPromos[idPenjual];
+                    delete selectedPromoDiscounts[idPenjual];
+                    updateCheckoutPriceSummary();
+                    feedback.textContent = '';
+                    feedback.classList.remove('is-error');
+                });
+
+                input.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        button.click();
+                    }
+                });
+            });
+        } catch (err) {
+            selectedPromos = {};
+            selectedPromoDiscounts = {};
+            updateCheckoutPriceSummary();
+            container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
+        }
     }
 
     async function loadAddresses() {
@@ -605,90 +902,98 @@
         try {
             const response = await fetch(`${ALAMAT_API}&id_pembeli=${idPembeli}`);
             const addresses = await response.json();
+            if (!response.ok) throw new Error(addresses.message || 'Gagal memuat alamat.');
+
+            savedAddresses = addresses;
 
             if (!addresses.length) {
+                selectedAddressId = null;
                 container.innerHTML = '<p class="error-note">Belum ada alamat. Tambahkan alamat pertama Anda.</p>';
                 toggleAddressForm(true);
                 return;
             }
 
-            async function loadAvailablePromos() {
-                const container = document.getElementById('checkout-promos');
+            const selectedAddress = addresses.find(address => Number(address.id_alamat) === Number(selectedAddressId));
+            const defaultAddress = addresses.find(address => address.is_utama) || addresses[0];
+            selectedAddressId = selectedAddress?.id_alamat || defaultAddress.id_alamat;
+            container.innerHTML = addresses.map(address => {
+                const addressId = Number(address.id_alamat);
+                const isSelected = addressId === Number(selectedAddressId);
 
-                try {
-                    const response = await fetch(`${PROMO_API}&id_pembeli=${idPembeli}`);
-                    const groups = await response.json();
-
-                    if (!response.ok) {
-                        throw new Error(groups.message || 'Gagal memuat promo.');
-                    }
-
-                    if (!groups.length) {
-                        container.innerHTML = '<p class="muted-note">Tidak ada promo tersedia untuk produk di keranjang.</p>';
-                        selectedPromos = {};
-                        return;
-                    }
-
-                    container.innerHTML = groups.map(group => {
-                        const promos = group.promos || [];
-                        const selectedPromoId = selectedPromos[group.id_penjual];
-
-                        if (selectedPromoId && !promos.some(promo => Number(promo.id_promo) === Number(selectedPromoId))) {
-                            delete selectedPromos[group.id_penjual];
-                        }
-
-                        const options = promos.map(promo => `
-                            <option value="${Number(promo.id_promo)}">
-                                ${escapeHtml(promo.kode)} — ${Number(promo.diskon)}% untuk ${escapeHtml(promo.nama_produk)}
-                                (hemat ${formatRupiah(promo.perkiraan_potongan)})
-                            </option>
-                        `).join('');
-
-                        return `
-                            <div class="checkout-promo-group">
-                                <strong>${escapeHtml(group.nama_toko)}</strong>
-                                <select class="checkout-promo-select" data-seller-id="${Number(group.id_penjual)}">
-                                    <option value="">Tanpa promo</option>
-                                    ${options}
-                                </select>
-                                ${promos.length ? '<small>Promo hanya berlaku untuk produk yang tercantum.</small>' : '<small>Belum ada promo yang cocok untuk produk di toko ini.</small>'}
-                            </div>
-                        `;
-                    }).join('');
-
-                    container.querySelectorAll('.checkout-promo-select').forEach(select => {
-                        select.value = selectedPromos[select.dataset.sellerId] || '';
-                        select.addEventListener('change', () => {
-                            if (select.value) {
-                                selectedPromos[select.dataset.sellerId] = Number(select.value);
-                            } else {
-                                delete selectedPromos[select.dataset.sellerId];
-                            }
-                        });
-                    });
-                } catch (err) {
-                    container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
-                }
-            }
-
-            selectedAddressId = addresses.find(address => address.is_utama)?.id_alamat || addresses[0].id_alamat;
-            container.innerHTML = addresses.map(address => `
-                <label class="address-option">
-                    <input type="radio" name="id_alamat" value="${address.id_alamat}" ${address.id_alamat === selectedAddressId ? 'checked' : ''} onchange="selectedAddressId = ${address.id_alamat}">
-                    <span>
-                        <strong>${address.label_alamat}${address.is_utama ? ' • Utama' : ''}</strong>
-                        <small>${address.nama_penerima} (${address.no_hp_penerima})<br>${address.alamat_lengkap}</small>
-                    </span>
-                </label>
-            `).join('');
+                return `
+                    <div class="address-item">
+                        <label class="address-option">
+                            <input type="radio" name="id_alamat" value="${addressId}" ${isSelected ? 'checked' : ''} onchange="selectedAddressId = ${addressId}">
+                            <span>
+                                <strong>${escapeHtml(address.label_alamat)}${address.is_utama ? ' • Utama' : ''}</strong>
+                                <small>${escapeHtml(address.nama_penerima)} (${escapeHtml(address.no_hp_penerima)})<br>${escapeHtml(address.alamat_lengkap)}</small>
+                            </span>
+                        </label>
+                        <div class="address-actions">
+                            <button type="button" class="edit-address" data-address-action="edit" data-address-id="${addressId}">Ubah</button>
+                            <button type="button" class="delete-address" data-address-action="delete" data-address-id="${addressId}">Hapus</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         } catch (err) {
-            container.innerHTML = '<p class="error-note">Gagal memuat alamat.</p>';
+            container.innerHTML = `<p class="error-note">${escapeHtml(err.message)}</p>`;
         }
     }
 
+    document.getElementById('address-list').addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+
+        const button = event.target.closest('button[data-address-action]');
+        if (!button) return;
+
+        const addressId = Number(button.dataset.addressId);
+        if (button.dataset.addressAction === 'edit') {
+            editAddress(addressId);
+        } else if (button.dataset.addressAction === 'delete') {
+            deleteAddress(addressId);
+        }
+    });
+
     function toggleAddressForm(forceOpen = false) {
         const form = document.getElementById('address-form');
+        if (editingAddressId !== null) {
+            clearAddressForm();
+            form.style.display = 'grid';
+            return;
+        }
+
         form.style.display = forceOpen || form.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function editAddress(addressId) {
+        const address = savedAddresses.find(item => Number(item.id_alamat) === addressId);
+        if (!address) return;
+
+        editingAddressId = addressId;
+        document.getElementById('alamat-label').value = address.label_alamat;
+        document.getElementById('alamat-nama').value = address.nama_penerima;
+        document.getElementById('alamat-hp').value = address.no_hp_penerima;
+        document.getElementById('alamat-lengkap').value = address.alamat_lengkap;
+        document.getElementById('alamat-utama').checked = Boolean(address.is_utama);
+        document.getElementById('address-form-submit').textContent = 'Simpan Perubahan';
+        document.getElementById('address-form-cancel').style.display = 'inline-block';
+        document.getElementById('address-form').style.display = 'grid';
+    }
+
+    function clearAddressForm() {
+        editingAddressId = null;
+        ['alamat-label', 'alamat-nama', 'alamat-hp', 'alamat-lengkap'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        document.getElementById('alamat-utama').checked = false;
+        document.getElementById('address-form-submit').textContent = 'Simpan Alamat';
+        document.getElementById('address-form-cancel').style.display = 'none';
+    }
+
+    function cancelAddressEdit() {
+        clearAddressForm();
+        document.getElementById('address-form').style.display = 'none';
     }
 
     async function saveAddress() {
@@ -706,23 +1011,59 @@
             return;
         }
 
-        const response = await fetch(ALAMAT_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const result = await response.json();
-
-        if (!response.ok) {
-            alert(result.message || "Gagal menyimpan alamat");
-            return;
+        const isEditing = editingAddressId !== null;
+        if (isEditing) {
+            payload.id_alamat = editingAddressId;
         }
 
-        selectedAddressId = result.data.id_alamat;
-        ['alamat-label', 'alamat-nama', 'alamat-hp', 'alamat-lengkap'].forEach(id => document.getElementById(id).value = '');
-        document.getElementById('alamat-utama').checked = false;
-        toggleAddressForm();
-        await loadAddresses();
+        try {
+            const response = await fetch(ALAMAT_API, {
+                method: isEditing ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+
+            if (!response.ok || result.status !== 'success') {
+                alert(result.message || "Gagal menyimpan alamat");
+                return;
+            }
+
+            selectedAddressId = result.data.id_alamat;
+            clearAddressForm();
+            document.getElementById('address-form').style.display = 'none';
+            await loadAddresses();
+        } catch (err) {
+            alert(err.message || "Gagal menyimpan alamat");
+        }
+    }
+
+    async function deleteAddress(addressId) {
+        if (!confirm("Yakin ingin menghapus alamat ini?")) return;
+
+        try {
+            const response = await fetch(`${ALAMAT_API}&id_alamat=${addressId}&id_pembeli=${idPembeli}`, {
+                method: 'DELETE'
+            });
+            const result = await response.json();
+
+            if (!response.ok || result.status !== 'success') {
+                alert(result.message || "Gagal menghapus alamat");
+                return;
+            }
+
+            if (Number(selectedAddressId) === addressId) {
+                selectedAddressId = null;
+            }
+            if (editingAddressId === addressId) {
+                clearAddressForm();
+                document.getElementById('address-form').style.display = 'none';
+            }
+
+            await loadAddresses();
+        } catch (err) {
+            alert(err.message || "Gagal menghapus alamat");
+        }
     }
 
     async function confirmCheckout() {
@@ -742,7 +1083,8 @@
                     id_pembeli: idPembeli,
                     id_alamat: selectedAddressId,
                     catatan: document.getElementById('checkout-catatan').value.trim(),
-                    promos: selectedPromos
+                    promos: selectedPromos,
+                    id_kampanye_promo: selectedCampaignId
                 })
             });
             const result = await response.json();

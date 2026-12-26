@@ -150,6 +150,8 @@
                     <div class="rejection"><strong>Alasan penolakan:</strong> ${escapeHtml(order.alasan_penolakan)}</div>` : '';
                 const promo = order.kode_promo ? `
                     <div class="order-meta">Promo ${escapeHtml(order.kode_promo)} • Hemat ${rupiah(order.diskon_promo)}</div>` : '';
+                const campaignPromo = order.kode_kampanye_promo ? `
+                    <div class="order-meta">Kampanye ${escapeHtml(order.kode_kampanye_promo)} • Hemat ${rupiah(order.diskon_kampanye)}</div>` : '';
 
                 return `
                     <article class="order-card">
@@ -163,6 +165,7 @@
                         ${rejection}
                         <div class="items">${items}</div>
                         ${promo}
+                        ${campaignPromo}
                         ${address}
                         <div class="summary">
                             <span>Total</span>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
@@ -45,6 +46,13 @@ class AuthController extends Controller
         }
 
         $user->load(['pembeli', 'penjual', 'admin']);
+        $request->session()->regenerate();
+        $request->session()->put([
+            'id_user' => $user->id_user,
+            'role' => $user->role,
+            'id_pembeli' => $user->pembeli?->id_pembeli,
+            'id_penjual' => $user->penjual?->id_penjual,
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -59,5 +67,13 @@ class AuthController extends Controller
                 'nama_toko' => $user->penjual?->nama_toko,
             ],
         ]);
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }

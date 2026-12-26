@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pembeli;
 
 use App\Http\Controllers\Controller;
+use App\Models\KampanyePromo;
 use App\Models\Keranjang;
 use App\Models\Promo;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +19,12 @@ class PromoController extends Controller
             ->orderBy('id_penjual')
             ->orderBy('id_produk')
             ->get();
+        $campaigns = KampanyePromo::available()
+            ->orderBy('mulai_pada')
+            ->orderBy('id_kampanye_promo')
+            ->get();
 
-        return view('pembeli.promo', compact('promos'));
+        return view('pembeli.promo', compact('campaigns', 'promos'));
     }
 
     public function apiAvailable(Request $request): JsonResponse

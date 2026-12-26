@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\KampanyePromoController as AdminKampanyePromoController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ValidationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Pembeli\AddressController;
 use App\Http\Controllers\Pembeli\CartController;
 use App\Http\Controllers\Pembeli\CheckoutController;
+use App\Http\Controllers\Pembeli\KampanyePromoController;
 use App\Http\Controllers\Pembeli\MenuController;
 use App\Http\Controllers\Pembeli\PromoController;
 use App\Http\Controllers\Pembeli\ReviewController;
@@ -34,6 +37,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::get('/login.html', [AuthController::class, 'showLogin']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/login.php', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ==========================================
 // ROLE: ADMIN
@@ -59,25 +63,41 @@ Route::prefix('admin')->group(function () {
     Route::post('/user_admin.php', [UserController::class, 'store']);
     Route::delete('/users/{id}', [UserController::class, 'destroy']);
 
-    Route::get('/validasi', function (Request $request) {
-        if ($request->has('delete_id')) {
-            return app(ValidationController::class)->destroy($request);
-        }
+    Route::middleware('admin')->group(function () {
+        Route::get('/validasi', function (Request $request) {
+            if ($request->has('delete_id')) {
+                return app(ValidationController::class)->destroy($request);
+            }
 
-        return app(ValidationController::class)->index();
-    })->name('admin.validasi');
+            return app(ValidationController::class)->index($request);
+        })->name('admin.validasi');
 
-    Route::get('/validasi.php', function (Request $request) {
-        if ($request->has('delete_id')) {
-            return app(ValidationController::class)->destroy($request);
-        }
+        Route::get('/validasi.php', function (Request $request) {
+            if ($request->has('delete_id')) {
+                return app(ValidationController::class)->destroy($request);
+            }
 
-        return app(ValidationController::class)->index();
+            return app(ValidationController::class)->index($request);
+        });
+
+        Route::post('/validasi', [ValidationController::class, 'store']);
+        Route::post('/validasi.php', [ValidationController::class, 'store']);
+        Route::post('/validasi/approve-store', [ValidationController::class, 'approveStore'])
+            ->name('admin.validasi.approve-store');
+        Route::delete('/validasi/{id}', [ValidationController::class, 'destroy']);
     });
 
-    Route::post('/validasi', [ValidationController::class, 'store']);
-    Route::post('/validasi.php', [ValidationController::class, 'store']);
-    Route::delete('/validasi/{id}', [ValidationController::class, 'destroy']);
+    Route::middleware('admin')->group(function () {
+        Route::get('/promos', [AdminKampanyePromoController::class, 'index'])->name('admin.promos');
+        Route::post('/promos', [AdminKampanyePromoController::class, 'store'])->name('admin.promos.store');
+        Route::put('/promos/{kampanyePromo}', [AdminKampanyePromoController::class, 'update'])->name('admin.promos.update');
+        Route::delete('/promos/{kampanyePromo}', [AdminKampanyePromoController::class, 'destroy'])->name('admin.promos.destroy');
+
+        Route::get('/banners', [BannerController::class, 'index'])->name('admin.banners');
+        Route::post('/banners', [BannerController::class, 'store'])->name('admin.banners.store');
+        Route::put('/banners/{banner}', [BannerController::class, 'update'])->name('admin.banners.update');
+        Route::delete('/banners/{banner}', [BannerController::class, 'destroy'])->name('admin.banners.destroy');
+    });
 
     // Admin APIs (Legacy endpoints compatibility)
     Route::middleware('api_key')->group(function () {
@@ -154,6 +174,7 @@ Route::prefix('pembeli')->group(function () {
     Route::middleware('api_key')->group(function () {
         Route::match(['get', 'post'], '/produk_api.php', [MenuController::class, 'apiGetOrSearch']);
         Route::get('/promo_api.php', [PromoController::class, 'apiAvailable']);
+        Route::get('/kampanye_promo_api.php', [KampanyePromoController::class, 'apiAvailable']);
 
         Route::get('/cart_api.php', [CartController::class, 'apiGet']);
         Route::post('/cart_api.php', [CartController::class, 'apiStore']);
@@ -173,7 +194,12 @@ Route::prefix('pembeli')->group(function () {
         Route::put('/ulasan_api.php', [ReviewController::class, 'apiUpdate']);
         Route::delete('/ulasan_api.php', [ReviewController::class, 'apiDestroy']);
     });
+
 });
+
+// Buyer product detail and cart actions
+Route::get('/produk/{id}', [MenuController::class, 'show'])->name('produk.detail');
+Route::post('/keranjang', [CartController::class, 'apiStore'])->name('keranjang.store');
 
 // ==========================================
 // STORE PREVIEW (Penjual melihat etalase)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pembeli;
 
 use App\Http\Controllers\Controller;
 use App\Models\Keranjang;
+use App\Models\Pembeli;
 use App\Models\Produk;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,10 +61,25 @@ class CartController extends Controller
     public function apiStore(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
+            'id_pembeli' => ['nullable', 'integer', 'exists:pembeli,id_pembeli'],
             'id_produk' => ['required', 'integer', 'exists:produk,id_produk'],
             'jumlah' => ['nullable', 'integer', 'min:1'],
         ]);
+
+        $idPembeli = (int) ($validated['id_pembeli'] ?? $request->session()->get('id_pembeli', 0));
+        if (! $idPembeli) {
+            return response()->json(['message' => 'Silakan login sebagai pembeli'], 401);
+        }
+
+        $pembeli = Pembeli::find($idPembeli);
+        if (! $pembeli) {
+            return response()->json(['message' => 'Pembeli tidak ditemukan'], 422);
+        }
+
+        $sessionPembeliId = $request->session()->get('id_pembeli');
+        if ($sessionPembeliId && (int) $sessionPembeliId !== $idPembeli) {
+            return response()->json(['message' => 'Pembeli tidak memiliki akses'], 403);
+        }
 
         $product = Produk::findOrFail($validated['id_produk']);
 
@@ -72,17 +88,30 @@ class CartController extends Controller
         }
 
         $jumlah = (int) ($validated['jumlah'] ?? 1);
+        if ($product->stok < 1) {
+            return response()->json(['message' => 'Stok produk habis'], 422);
+        }
+        if ($jumlah > $product->stok) {
+            return response()->json(['message' => 'Jumlah melebihi stok tersedia'], 422);
+        }
 
-        $existing = Keranjang::where('id_pembeli', $validated['id_pembeli'])
+        $existing = Keranjang::where('id_pembeli', $idPembeli)
             ->where('id_produk', $product->id_produk)
             ->first();
 
         if ($existing) {
-            $existing->increment('jumlah', $jumlah);
+            $newQuantity = (int) $existing->jumlah + $jumlah;
+            if ($newQuantity > $product->stok) {
+                return response()->json([
+                    'message' => 'Jumlah di keranjang melebihi stok tersedia',
+                ], 422);
+            }
+
+            $existing->update(['jumlah' => $newQuantity]);
             $message = 'Jumlah produk berhasil ditambah';
         } else {
             Keranjang::create([
-                'id_pembeli' => $validated['id_pembeli'],
+                'id_pembeli' => $idPembeli,
                 'id_produk' => $product->id_produk,
                 'jumlah' => $jumlah,
             ]);
@@ -102,7 +131,15 @@ class CartController extends Controller
             'jumlah' => ['required', 'integer', 'min:1'],
         ]);
 
-        Keranjang::where('id', $validated['id'])->update(['jumlah' => $validated['jumlah']]);
+        $item = Keranjang::with('produk')->findOrFail($validated['id']);
+        if (! $item->produk || $validated['jumlah'] > (int) $item->produk->stok) {
+            return response()->json(['message' => 'Jumlah melebihi stok tersedia'], 422);
+        }
+        if ($item->produk->status_validasi !== 'disetujui') {
+            return response()->json(['message' => 'Produk belum disetujui admin'], 422);
+        }
+
+        $item->update(['jumlah' => $validated['jumlah']]);
 
         return response()->json(['message' => 'Jumlah berhasil diperbarui']);
     }

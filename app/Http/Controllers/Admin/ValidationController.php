@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Notifikasi;
 use App\Models\Produk;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -15,20 +17,85 @@ class ValidationController extends Controller
 {
     private const STATUS_VALIDASI = ['pending', 'disetujui', 'ditolak', 'revisi'];
 
+    private const STATUS_MENUNGGU_VALIDASI = ['pending', 'revisi'];
+
     /**
-     * Monolithic Web: List seller products waiting for admin validation.
+     * List seller products for admin validation.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $products = Produk::with(['penjual.user'])
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $searchQuery = trim($validated['q'] ?? '');
+
+        $productsQuery = Produk::with(['penjual.user']);
+
+        if ($searchQuery !== '') {
+            $productsQuery->where(function (Builder $query) use ($searchQuery): void {
+                $query->where('nama_produk', 'like', '%'.$searchQuery.'%')
+                    ->orWhere('kategori', 'like', '%'.$searchQuery.'%')
+                    ->orWhereHas('penjual', function (Builder $sellerQuery) use ($searchQuery): void {
+                        $sellerQuery->where('nama_toko', 'like', '%'.$searchQuery.'%')
+                            ->orWhereHas('user', function (Builder $userQuery) use ($searchQuery): void {
+                                $userQuery->where('nama', 'like', '%'.$searchQuery.'%');
+                            });
+                    });
+            });
+        }
+
+        $products = $productsQuery
             ->orderByRaw("CASE status_validasi WHEN 'pending' THEN 0 WHEN 'revisi' THEN 1 WHEN 'ditolak' THEN 2 ELSE 3 END")
             ->orderByDesc('id_produk')
             ->get();
+        $pendingCountsByStore = Produk::whereIn('status_validasi', self::STATUS_MENUNGGU_VALIDASI)
+            ->select('id_penjual')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('id_penjual')
+            ->pluck('total', 'id_penjual');
 
         return view('admin.validasi', [
             'products' => $products,
+            'productGroups' => $products->groupBy('id_penjual')->sortBy(
+                fn ($storeProducts): string => mb_strtolower(
+                    $storeProducts->first()->penjual?->nama_toko ?? 'Toko tidak diketahui',
+                ),
+            ),
+            'searchQuery' => $searchQuery,
+            'pendingCountsByStore' => $pendingCountsByStore,
             'statusOptions' => self::STATUS_VALIDASI,
         ]);
+    }
+
+    /**
+     * Approve products waiting for validation in one store.
+     */
+    public function approveStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'id_penjual' => ['required', 'integer', 'exists:penjual,id_penjual'],
+        ]);
+        $idPenjual = (int) $validated['id_penjual'];
+
+        $approvedCount = DB::transaction(function () use ($idPenjual): int {
+            $products = Produk::with('penjual')
+                ->where('id_penjual', $idPenjual)
+                ->whereIn('status_validasi', self::STATUS_MENUNGGU_VALIDASI)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($products as $product) {
+                $this->persistValidation($product, 'disetujui', null);
+            }
+
+            return $products->count();
+        });
+
+        if ($approvedCount === 0) {
+            return redirect()->back()->with('status', 'Tidak ada produk toko ini yang menunggu validasi.');
+        }
+
+        return redirect()->back()->with('status', $approvedCount.' produk dari toko ini berhasil disetujui.');
     }
 
     /**
@@ -119,6 +186,14 @@ class ValidationController extends Controller
     {
         $product = Produk::with('penjual.user')->findOrFail($idProduk);
 
+        return $this->persistValidation($product, $status, $catatan);
+    }
+
+    /**
+     * Persist the validation result and notify the seller.
+     */
+    private function persistValidation(Produk $product, string $status, ?string $catatan): Produk
+    {
         $product->update([
             'status_validasi' => $status,
             'catatan_admin' => $catatan,

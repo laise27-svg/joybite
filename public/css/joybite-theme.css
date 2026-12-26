@@ -264,7 +264,15 @@ textarea:disabled {
     }
 
     .buyer-nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
         gap: 16px;
+    }
+
+    .buyer-tools {
+        order: 2;
+        margin-left: auto;
     }
 }
 

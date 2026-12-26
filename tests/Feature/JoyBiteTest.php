@@ -49,11 +49,11 @@ class JoyBiteTest extends TestCase
         ]);
     }
 
-    private function makeBuyer(): Pembeli
+    private function makeBuyer(string $email = 'ayu@joybite.test'): Pembeli
     {
         $user = User::create([
             'nama' => 'Ayu Ningtyas',
-            'email' => 'ayu@joybite.test',
+            'email' => $email,
             'password' => 'password123',
             'no_hp' => '081400000001',
             'role' => 'pembeli',
@@ -222,18 +222,129 @@ class JoyBiteTest extends TestCase
     {
         $seller = $this->makeSeller();
         $product = $this->makeProduct($seller, ['status_validasi' => 'pending']);
+        $admin = User::create([
+            'nama' => 'Admin JoyBite',
+            'email' => 'admin@joybite.test',
+            'password' => 'password123',
+            'role' => 'admin',
+        ]);
 
-        $this->post('/admin/validasi.php', [
-            'id_produk' => $product->id_produk,
-            'status_validasi' => 'ditolak',
-            'catatan_admin' => 'Foto tidak sesuai produk.',
-        ])->assertRedirect();
+        $this->withSession(['id_user' => $admin->id_user, 'role' => 'admin'])
+            ->post('/admin/validasi.php', [
+                'id_produk' => $product->id_produk,
+                'status_validasi' => 'ditolak',
+                'catatan_admin' => 'Foto tidak sesuai produk.',
+            ])->assertRedirect();
 
         $this->assertSame('ditolak', $product->fresh()->status_validasi);
         $this->assertDatabaseHas('notifikasi', [
             'id_user' => $seller->id_user,
             'judul' => 'Produk ditolak',
         ]);
+    }
+
+    public function test_admin_dapat_mencari_produk_dan_melihat_produk_dikelompokkan_per_toko(): void
+    {
+        $rere = $this->makeSeller('Rere Ayu', 'Rere Bakery');
+        $other = $this->makeSeller('Maya Sari', 'Maya Bakery');
+        $this->makeProduct($rere, ['nama_produk' => 'Roti Coklat', 'status_validasi' => 'pending']);
+        $this->makeProduct($rere, ['nama_produk' => 'Donat Keju', 'status_validasi' => 'pending']);
+        $this->makeProduct($other, ['nama_produk' => 'Muffin Pisang', 'status_validasi' => 'pending']);
+        $admin = User::create([
+            'nama' => 'Admin JoyBite',
+            'email' => 'admin@joybite.test',
+            'password' => 'password123',
+            'role' => 'admin',
+        ]);
+
+        $response = $this->withSession(['id_user' => $admin->id_user, 'role' => 'admin'])
+            ->get('/admin/validasi.php?q=Rere');
+
+        $response->assertOk()
+            ->assertSee('Rere Bakery')
+            ->assertSee('Roti Coklat')
+            ->assertSee('Donat Keju')
+            ->assertSee('Setujui semua di toko ini (2)')
+            ->assertDontSee('Maya Bakery')
+            ->assertDontSee('Muffin Pisang')
+            ->assertViewHas('productGroups', function ($productGroups): bool {
+                return $productGroups->count() === 1
+                    && $productGroups->first()->count() === 2;
+            });
+    }
+
+    public function test_admin_dapat_menyetujui_produk_menunggu_dari_satu_toko_saja(): void
+    {
+        $seller = $this->makeSeller();
+        $otherSeller = $this->makeSeller('Maya Sari', 'Maya Bakery');
+        $pending = $this->makeProduct($seller, [
+            'nama_produk' => 'Roti Pending',
+            'status_validasi' => 'pending',
+            'catatan_admin' => 'Catatan lama',
+        ]);
+        $revision = $this->makeProduct($seller, [
+            'nama_produk' => 'Donat Revisi',
+            'status_validasi' => 'revisi',
+            'catatan_admin' => 'Mohon perbaiki foto.',
+        ]);
+        $rejected = $this->makeProduct($seller, [
+            'nama_produk' => 'Kue Ditolak',
+            'status_validasi' => 'ditolak',
+        ]);
+        $approved = $this->makeProduct($seller, [
+            'nama_produk' => 'Roti Sudah Setuju',
+            'status_validasi' => 'disetujui',
+        ]);
+        $otherStorePending = $this->makeProduct($otherSeller, [
+            'nama_produk' => 'Muffin Toko Lain',
+            'status_validasi' => 'pending',
+        ]);
+        $admin = User::create([
+            'nama' => 'Admin JoyBite',
+            'email' => 'admin@joybite.test',
+            'password' => 'password123',
+            'role' => 'admin',
+        ]);
+
+        $this->withSession(['id_user' => $admin->id_user, 'role' => 'admin'])
+            ->post(route('admin.validasi.approve-store'), [
+                'id_penjual' => $seller->id_penjual,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', '2 produk dari toko ini berhasil disetujui.');
+
+        $this->assertSame('disetujui', $pending->fresh()->status_validasi);
+        $this->assertNull($pending->fresh()->catatan_admin);
+        $this->assertSame('disetujui', $revision->fresh()->status_validasi);
+        $this->assertNull($revision->fresh()->catatan_admin);
+        $this->assertSame('ditolak', $rejected->fresh()->status_validasi);
+        $this->assertSame('disetujui', $approved->fresh()->status_validasi);
+        $this->assertSame('pending', $otherStorePending->fresh()->status_validasi);
+        $this->assertDatabaseCount('notifikasi', 2);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $seller->id_user,
+            'judul' => 'Produk disetujui',
+            'pesan' => 'Produk "Roti Pending" sudah tampil di etalase.',
+        ]);
+        $this->assertDatabaseHas('notifikasi', [
+            'id_user' => $seller->id_user,
+            'judul' => 'Produk disetujui',
+            'pesan' => 'Produk "Donat Revisi" sudah tampil di etalase.',
+        ]);
+    }
+
+    public function test_bulk_approval_menolak_pengguna_tanpa_sesi_admin(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['status_validasi' => 'pending']);
+
+        $this->post(route('admin.validasi.approve-store'), [
+            'id_penjual' => $seller->id_penjual,
+        ])
+            ->assertRedirect(route('login'));
+
+        $this->assertSame('pending', $product->fresh()->status_validasi);
+        $this->assertDatabaseCount('notifikasi', 0);
     }
 
     public function test_admin_tidak_boleh_menambah_atau_menghapus_produk_lewat_validasi(): void
@@ -646,6 +757,85 @@ class JoyBiteTest extends TestCase
         ]);
     }
 
+    public function test_pembeli_dapat_mengubah_alamat_miliknya(): void
+    {
+        $buyer = $this->makeBuyer();
+        $address = $this->makeAddress($buyer);
+
+        $this->putJson('/pembeli/alamat_api.php?api_key='.self::API_KEY, [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Kantor',
+            'nama_penerima' => 'Ayu Ningtyas',
+            'no_hp_penerima' => '081400000002',
+            'alamat_lengkap' => 'Jl. Kenanga No. 2',
+            'is_utama' => true,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('alamat_pembeli', [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $buyer->id_pembeli,
+            'label_alamat' => 'Kantor',
+            'alamat_lengkap' => 'Jl. Kenanga No. 2',
+            'is_utama' => true,
+        ]);
+    }
+
+    public function test_pembeli_tidak_dapat_mengubah_alamat_milik_pembeli_lain(): void
+    {
+        $owner = $this->makeBuyer();
+        $otherBuyer = $this->makeBuyer('pembeli-lain@joybite.test');
+        $address = $this->makeAddress($owner);
+
+        $this->putJson('/pembeli/alamat_api.php?api_key='.self::API_KEY, [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $otherBuyer->id_pembeli,
+            'label_alamat' => 'Alamat Diubah',
+            'nama_penerima' => 'Pembeli Lain',
+            'no_hp_penerima' => '081400000003',
+            'alamat_lengkap' => 'Jl. Salah No. 1',
+            'is_utama' => false,
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('alamat_pembeli', [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $owner->id_pembeli,
+            'alamat_lengkap' => 'Jl. Melati No. 1',
+        ]);
+    }
+
+    public function test_pembeli_dapat_menghapus_alamat_miliknya(): void
+    {
+        $buyer = $this->makeBuyer();
+        $address = $this->makeAddress($buyer);
+
+        $this->deleteJson('/pembeli/alamat_api.php?api_key='.self::API_KEY, [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $buyer->id_pembeli,
+        ])->assertOk()->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseMissing('alamat_pembeli', [
+            'id_alamat' => $address->id_alamat,
+        ]);
+    }
+
+    public function test_pembeli_tidak_dapat_menghapus_alamat_milik_pembeli_lain(): void
+    {
+        $owner = $this->makeBuyer();
+        $otherBuyer = $this->makeBuyer('pembeli-lain@joybite.test');
+        $address = $this->makeAddress($owner);
+
+        $this->deleteJson('/pembeli/alamat_api.php?api_key='.self::API_KEY, [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $otherBuyer->id_pembeli,
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('alamat_pembeli', [
+            'id_alamat' => $address->id_alamat,
+            'id_pembeli' => $owner->id_pembeli,
+        ]);
+    }
+
     public function test_halaman_promo_menampilkan_promo_produk_yang_tersedia(): void
     {
         $seller = $this->makeSeller();
@@ -795,6 +985,7 @@ class JoyBiteTest extends TestCase
         $this->assertSame(10, (int) $otherProduct->fresh()->stok);
     }
 
+<<<<<<< HEAD
     public function test_penjual_crud_promo_lengkap(): void
     {
         $seller = $this->makeSeller();
@@ -984,5 +1175,64 @@ class JoyBiteTest extends TestCase
             ->assertJsonPath('0.penjual.nama_toko', 'Rere Bakery')
             ->assertJsonPath('0.penjual.deskripsi_toko', 'Kue butter panggang setiap pagi.')
             ->assertJsonPath('0.penjual.alamat_toko', 'Jl. Braga No. 12, Bandung');
+=======
+    public function test_halaman_detail_produk_disetujui_menampilkan_data_toko_promo_dan_ulasan(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller, [
+            'nama_produk' => 'Cheesecake Cokelat',
+            'gambar' => 'cheesecake.jpg',
+        ]);
+        $this->makePromo($seller, $product, ['kode' => 'CAKE10', 'diskon' => 10]);
+        UlasanProduk::create([
+            'id_produk' => $product->id_produk,
+            'id_pembeli' => $buyer->id_pembeli,
+            'rating' => 4,
+            'komentar' => 'Rasanya lembut.',
+        ]);
+
+        $this->get('/produk/'.$product->id_produk)
+            ->assertOk()
+            ->assertSee('Cheesecake Cokelat')
+            ->assertSee('Rere Bakery')
+            ->assertSee('CAKE10')
+            ->assertSee('Rasanya lembut.')
+            ->assertSee('Tersedia: 10 pcs');
+    }
+
+    public function test_halaman_detail_produk_pending_mengembalikan_404(): void
+    {
+        $seller = $this->makeSeller();
+        $product = $this->makeProduct($seller, ['status_validasi' => 'pending']);
+
+        $this->get('/produk/'.$product->id_produk)->assertNotFound();
+    }
+
+    public function test_tambah_keranjang_tidak_boleh_melebihi_stok_produk(): void
+    {
+        $seller = $this->makeSeller();
+        $buyer = $this->makeBuyer();
+        $product = $this->makeProduct($seller, ['stok' => 3]);
+
+        $this->postJson('/keranjang', [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 2,
+        ])->assertOk();
+
+        $this->postJson('/keranjang', [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 2,
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'Jumlah di keranjang melebihi stok tersedia');
+
+        $this->assertDatabaseHas('keranjang', [
+            'id_pembeli' => $buyer->id_pembeli,
+            'id_produk' => $product->id_produk,
+            'jumlah' => 2,
+        ]);
+>>>>>>> 466e8149dd4512f332cc276c3adb769b5665b10c
     }
 }

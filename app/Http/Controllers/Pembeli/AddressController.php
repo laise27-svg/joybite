@@ -74,6 +74,7 @@ class AddressController extends Controller
     {
         $validated = $request->validate([
             'id_alamat' => ['required', 'integer', 'exists:alamat_pembeli,id_alamat'],
+            'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
             'label_alamat' => ['required', 'string', 'max:50'],
             'nama_penerima' => ['required', 'string', 'max:255'],
             'no_hp_penerima' => ['required', 'string', 'max:20'],
@@ -81,7 +82,16 @@ class AddressController extends Controller
             'is_utama' => ['nullable', 'boolean'],
         ]);
 
-        $alamat = AlamatPembeli::findOrFail($validated['id_alamat']);
+        $alamat = AlamatPembeli::where('id_alamat', $validated['id_alamat'])
+            ->where('id_pembeli', $validated['id_pembeli'])
+            ->first();
+
+        if (! $alamat) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Alamat tidak ditemukan',
+            ], 404);
+        }
 
         DB::transaction(function () use ($alamat, $validated): void {
             $isUtama = (bool) ($validated['is_utama'] ?? false);
@@ -112,12 +122,24 @@ class AddressController extends Controller
     public function apiDestroy(Request $request, $id = null): JsonResponse
     {
         $delId = $id ?? $request->query('id') ?? $request->input('id_alamat');
+        $validated = $request->validate([
+            'id_pembeli' => ['required', 'integer', 'exists:pembeli,id_pembeli'],
+        ]);
 
         if (! $delId) {
             return response()->json(['status' => 'error', 'message' => 'ID alamat diperlukan'], 422);
         }
 
-        AlamatPembeli::where('id_alamat', $delId)->delete();
+        $deleted = AlamatPembeli::where('id_alamat', $delId)
+            ->where('id_pembeli', $validated['id_pembeli'])
+            ->delete();
+
+        if (! $deleted) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Alamat tidak ditemukan',
+            ], 404);
+        }
 
         return response()->json(['status' => 'success', 'message' => 'Alamat berhasil dihapus']);
     }

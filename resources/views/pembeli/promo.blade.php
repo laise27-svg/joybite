@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Promo Toko - JoyBite</title>
+    <title>Promo - JoyBite</title>
     <link rel="stylesheet" href="{{ asset('css/joybite-theme.css') }}">
     <style>
         .promo-page * { box-sizing: border-box; }
@@ -64,6 +64,23 @@
             color: var(--joy-muted);
             text-align: center;
         }
+        .campaign-section { margin-bottom: 30px; }
+        .campaign-section h2 { margin: 0 0 14px; font-size: 20px; }
+        .campaign-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+        .campaign-card {
+            display: grid;
+            gap: 8px;
+            padding: 20px;
+            border: 1px solid var(--joy-border);
+            border-radius: 18px;
+            background: linear-gradient(135deg, #FFF8D6, #FFFFFF);
+            box-shadow: var(--joy-shadow);
+        }
+        .campaign-card strong { color: var(--joy-amber); font-size: 25px; }
+        .campaign-card h3 { margin: 0; font-size: 17px; }
+        .campaign-card p { margin: 0; color: var(--joy-muted); }
+        .campaign-code { width: fit-content; padding: 6px 10px; border: 1px dashed var(--joy-amber); border-radius: 8px; font-weight: 800; }
+        .campaign-period { color: var(--joy-muted); font-size: 12px; }
         @media (max-width: 560px) {
             .promo-page { padding: 0 16px 40px; }
             .page-promos .buyer-header { margin: 0 -16px 26px; }
@@ -75,12 +92,36 @@
 
 <main>
     <section class="promo-intro">
-        <h1>Promo dari toko JoyBite</h1>
-        <p>Setiap promo disediakan oleh tokonya dan hanya berlaku untuk produk yang tercantum. Pilih promo saat checkout.</p>
+        <h1>Promo JoyBite</h1>
+        <p>Pilih kampanye umum untuk semua produk dan tambahkan promo toko yang cocok saat checkout.</p>
     </section>
 
+    @if ($campaigns->isNotEmpty())
+        <section class="campaign-section" aria-labelledby="campaign-title">
+            <h2 id="campaign-title">Kampanye Promo JoyBite</h2>
+            <div class="campaign-grid">
+                @foreach ($campaigns as $campaign)
+                    <article class="campaign-card">
+                        <strong>Diskon {{ (float) $campaign->diskon }}%</strong>
+                        <h3>{{ $campaign->judul }}</h3>
+                        @if ($campaign->deskripsi)
+                            <p>{{ $campaign->deskripsi }}</p>
+                        @endif
+                        <span class="campaign-code">{{ $campaign->kode }}</span>
+                        <span class="campaign-period">
+                            Berlaku {{ $campaign->mulai_pada->format('d-m-Y') }} sampai {{ $campaign->berakhir_pada->format('d-m-Y') }}.
+                            Pilih saat checkout; bisa digabung dengan promo toko.
+                        </span>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($promos->isEmpty())
-        <div class="promo-empty">Saat ini belum ada promo produk yang tersedia.</div>
+        @if ($campaigns->isEmpty())
+            <div class="promo-empty">Saat ini belum ada promo yang tersedia.</div>
+        @endif
     @else
         <div class="promo-grid">
             @foreach ($promos as $promo)
